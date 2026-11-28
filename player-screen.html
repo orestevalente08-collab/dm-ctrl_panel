@@ -163,6 +163,24 @@
                 border-left: 3px solid #4cd964;
             }
 
+            .player-cond-list {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                margin-left: 4px;
+            }
+            .player-cond-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 2px;
+                padding: 1px 6px;
+                border-radius: 10px;
+                font-size: 11px;
+                background: rgba(0, 0, 0, 0.45);
+                border: 1px solid #dfb15b;
+                color: #fff;
+            }
+
             /*-------------------------HIDDEN STRING--------------------------------*/
             .hint-bar {
                 position: absolute;
@@ -289,7 +307,18 @@
 
                         const card = document.createElement('div');
                         card.className = `player-turn-card ${c.type} ${c.active ? 'active' : ''}`;
-                        card.innerHTML = `<span>#${c.init}</span> <b>${c.name}</b> ${c.active ? '★' : ''}`;
+
+                        const condHtml = (c.conditions && c.conditions.length > 0)
+                            ? `<span class="player-cond-list">
+                                    ${c.conditions.map(cond => `
+                                        <span class="player-cond-badge" style="border-color: ${cond.color || '#dfb15b'};" title="${cond.name}">
+                                            ${cond.icon} ${cond.name}
+                                        </span>
+                                    `).join('')}
+                                </span>`
+                            : '';
+
+                        card.innerHTML = `<span>#${c.init}</span> <b>${condHtml}</b> <b>${c.name}</b> ${c.active ? '★' : ''}`;
                         initCardsContainer.appendChild(card);
                     });
 

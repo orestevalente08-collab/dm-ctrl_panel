@@ -42,6 +42,12 @@
                 gap: 8px;
             }
 
+            .header-right {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
             .round-badge {
                 font-size: 13px;
                 background: #2a2a3e;
@@ -50,6 +56,20 @@
                 border: 1px solid #dfb15b;
                 color: #dfb15b;
                 font-weight: bold;
+            }
+
+            .btn-legend {
+                background: #252538;
+                border: #6b5b95;
+                color: #d6c8ff;
+                padding: 4px 10px;
+                font-size: 11px;
+            }
+
+            .btn-legend.active {
+                background: #3d315c;
+                border-color: #dfb15b;
+                color: #ffd97d;
             }
 
             .add-box {
@@ -119,6 +139,50 @@
                 color: #fff;
             }
 
+            /*-------------------------LEGEND-----------------------------*/
+            .legend-panel {
+                display: none;
+                background: #191926;
+                border-bottom: 2px solid #dfb15b;
+                padding: 10px 14px;
+                max-height: 220px;
+                overflow-y: auto;
+                box-shadow: 0 6px 15px rgba(0, 0, 0, 0.6);
+            }
+
+            .legend-panel.open {
+                display: block;
+            }
+
+            .legend-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 8px;
+                color: #dfb15b;
+                font-size: 12px;
+                font-weight: bold;
+                text-transform: uppercase;
+            }
+
+            .legend-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+                gap: 6px;
+            }
+
+            .legend-item {
+                background: #222234;
+                border: 1px solid #333348;
+                border-radius: 4px;
+                padding: 5px 8px;
+                font-size: 11px;
+                line-height: 1.3;
+            }
+            .legend-item strong {
+                color: #ffd97d;
+            }
+
             /*----------------------------INITIATIVE LIST----------------------------------*/
             .combat-list {
                 flex: 1;
@@ -133,6 +197,7 @@
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
+                flex-direction: column;
                 padding: 8px 12px;
                 border-radius: 6px;
                 background: #1c1c28;
@@ -152,6 +217,11 @@
 
             .combat-card.monster {
                 border-left: 4px solid #ff4d4d;
+            }
+
+            .combat-card.is-hidden {
+                opacity: 0.55;
+                border-style: dashed;
             }
 
             .combat-info {
@@ -185,6 +255,15 @@
                 gap: 8px;
             }
 
+            .btn-vis {
+                padding: 4px 7px;
+                font-size: 12px;
+            }
+            .btn-vis.hidden-active {
+                background: #422026;
+                border-color: #a8424d;
+            }
+
             .btn-delete {
                 background: #5a1e24;
                 border-color: #802830;
@@ -197,9 +276,89 @@
                 color: #fff;
             }
 
-            .btn-vis {
-                padding: 4px 8px;
+            /* Conditions on card */
+            .combat-conditions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 5px;
+                padding-left: 40px;
+            }
+            .cond-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                padding: 2px 7px;
+                border-radius: 12px;
+                font-size: 11px;
+                background: #252538;
+                border: 1px solid #dfb15b;
+                color: #fff;
+                cursor: pointer;
+                transition: transform 0.1s;
+            }
+            .cond-badge:hover {
+                background: #5a1e24;
+                border-color: #ff6b6b;
+            }
+
+            /*----------------------------MODAL SELECTION CONDITIONS----------------------------------*/
+            .cond-modal-overlay {
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.72);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                z-index: 200;
+                padding: 16px;
+            }
+            .cond-modal-overlay.open {
+                display: flex;
+            }
+            .cond-modal {
+                background: #1c1c28;
+                border: 2px solid #dfb15b;
+                border-radius: 8px;
+                width: 100%;
+                max-width: 420px;
+                max-height: 85vh;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.85);
+            }
+            .cond-modal-header {
+                padding: 10px 14px;
+                background: #14141e;
+                border-bottom: 1px solid #333348;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                color: #dfb15b;
+                font-weight: bold;
+                font-size: 13px;
+            }
+            .cond-modal-grid {
+                padding: 12px;
+                overflow-y: auto;
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 6px;
+            }
+            .cond-option-btn {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                text-align: left;
+                padding: 7px 10px;
                 font-size: 12px;
+                background: #242436;
+                border: 1px solid #3e3e57;
+            }
+            .cond-option-btn.selected {
+                background: #3a2b10;
+                border-color: #dfb15b;
+                color: #ffd97d;
             }
 
             /*---------------------------------FOOTER TOOLBAR-------------------------------------*/
@@ -241,7 +400,17 @@
             <div class="header-title">
                 <span>Initiative Tracker</span>
             </div>
+            <button class="btn-legend" id="btn-toggle-legend">Legend</button>
             <div class="round-box" id="round-display">Round 1</div>
+        </div>
+
+        <!--conditions legend-->
+        <div class="legend-panel" id="legend-panel">
+            <div class="legend-header">
+                <span>Legenda Condizioni (Promemoria DM)</span>
+                <button id="btn-close-legend" style="padding: 2px 7px; font-size: 11px;">✕</button>
+            </div>
+            <div class="legend-grid" id="legend-grid"></div>
         </div>
 
         <!--adding creatures-->
@@ -255,7 +424,7 @@
             <button class="btn-add" id="btn-add">Add +</button>
         </div>
 
-        <!--list-->
+        <!--list combatants-->
         <div class="combat-list" id="combat-list"></div>
 
         <div class="footer">
@@ -270,8 +439,37 @@
             </div>
         </div>
 
+        <!--modal for conditions-->
+        <div class="cond-modal-overlay" id="cond-modal-overlay">
+            <div class="cond-modal">
+                <div class="cond-modal-header">
+                    <span id="cond-modal-title">Conditions</span>
+                    <button id="btn-close-cond-modal" style="padding: 2px 8px;">✕</button>
+                </div>
+                <div class="cond-modal-grid" id="cond-modal-grid"></div>
+            </div>
+        </div>
+
         <script>
             const { ipcRenderer } = require('electron');
+
+            const CONDITIONS = [
+                { id: 'blinded', name: 'Accecato', icon: '🕶️', color: '#8e8e93', desc: 'Non vede; fallisce prove vista; TxC con svantaggio, TxC subiti con vantaggio.' },
+                { id: 'charmed', name: 'Affascinato', icon: '💖', color: '#ff69b4', desc: 'Non può attaccare l’incantatore; l’incantatore ha vantaggio alle prove sociali.' },
+                { id: 'deafened', name: 'Assordato', icon: '🔇', color: '#a0a0b0', desc: 'Non sente; fallisce automaticamente le prove basate sull’udito.' },
+                { id: 'frightened', name: 'Spaventato', icon: '😱', color: '#ff9500', desc: 'Svantaggio a TxC e prove finché vede la fonte; non può avvicinarsi ad essa.' },
+                { id: 'grappled', name: 'Afferrato', icon: '✊', color: '#c68c53', desc: 'Velocità diventa 0 e non beneficia di bonus alla velocità.' },
+                { id: 'incapacitated', name: 'Incapacitato', icon: '💫', color: '#af52de', desc: 'Non può effettuare azioni né reazioni.' },
+                { id: 'invisible', name: 'Invisibile', icon: '👻', color: '#5ac8fa', desc: 'Impossibile da vedere; TxC con vantaggio, TxC subiti con svantaggio.' },
+                { id: 'paralyzed', name: 'Paralizzato', icon: '⚡', color: '#ffcc00', desc: 'Incapacitato, non si muove/parla; fallisce TS For/Des; critico automatico entro 1,5m.' },
+                { id: 'petrified', name: 'Pietrificato', icon: '🪨', color: '#8b8589', desc: 'Trasformato in pietra; incapacitato; resistenza a tutti i danni; immune a veleno/malattie.' },
+                { id: 'poisoned', name: 'Avvelenato', icon: '☠️', color: '#34c759', desc: 'Svantaggio ai tiri per colpire e alle prove di caratteristica.' },
+                { id: 'prone', name: 'Prono', icon: '⬇️', color: '#b58900', desc: 'Può solo strisciare; TxC con svantaggio; TxC subiti entro 1,5m con vantaggio.' },
+                { id: 'restrained', name: 'Trattenuto', icon: '⛓️', color: '#d9534f', desc: 'Velocità 0; TxC con svantaggio, TxC subiti con vantaggio; svantaggio TS Des.' },
+                { id: 'stunned', name: 'Stordito', icon: '💥', color: '#ff5e3a', desc: 'Incapacitato, non si muove; fallisce TS For/Des; TxC subiti con vantaggio.' },
+                { id: 'unconscious', name: 'Privo di sensi', icon: '💤', color: '#5856d6', desc: 'Incapacitato e prono; fallisce TS For/Des; critico automatico entro 1,5m.' },
+                { id: 'concentration', name: 'Concentrazione', icon: '🎯', color: '#dfb15b', desc: 'Mantiene un incantesimo attivo (TS Costituzione se subisce danni).' }
+            ];
 
             const inputName = document.getElementById('input-name');
             const inputInit = document.getElementById('input-init');
@@ -284,9 +482,43 @@
             const btnNext = document.getElementById('btn-next');
             const btnReset = document.getElementById('btn-reset');
 
+            const btnToggleLegend = document.getElementById('btn-toggle-legend');
+            const btnCloseLegend = document.getElementById('btn-close-legend');
+            const legendPanel = document.getElementById('legend-panel');
+            const legendGrid = document.getElementById('legend-grid');
+            const condModalOverlay = document.getElementById('cond-modal-overlay');
+            const condModalTitle = document.getElementById('cond-modal-title');
+            const condModalGrid = document.getElementById('cond-modal-grid');
+            const btnCloseCondModal = document.getElementById('btn-close-cond-modal');
+
             let combatants = [];
             let currentRound = 1;
             let activeIndex = 0;
+            let editingCondIndex = null;
+
+            //---------------------------------------LEGEND--------------------------------------------------
+
+            //populating the legend only one time
+            function buildLegend() {
+                legendGrid.innerHTML = CONDITIONS.map(c => `
+                    <div class="legend-item">
+                        <div><strong>${c.icon} ${c.name}</strong></div>
+                        <div style="color: #bbb; margin-top: 2px;">${c.desc}</div>
+                    </div>`).join('');
+            }
+            buildLegend();
+
+            btnToggleLegend.addEventListener('click', () => {
+                const isOpen = legendPanel.classList.toggle('open');
+                btnToggleLegend.classList.toggle('active', isOpen);
+            });
+
+            btnCloseLegend.addEventListener('click', () => {
+                legendPanel.classList.remove('open');
+                btnToggleLegend.classList.remove('active');
+            });
+
+            //-----------------------------BASIC INITIATIVE--------------------------------------------
 
             function saveAndSync() {
                 ipcRenderer.send('save-initiative', {
@@ -305,6 +537,44 @@
                 }
             }
 
+            function openConditionModal(index) {
+                editingCondIndex = index;
+                const combatant = combatants[index];
+                if(!combatant.conditions) combatant.conditions = [];
+
+                condModalTitle.textContent = `Conditions: ${combatant.name}`;
+                condModalGrid.innerHTML = '';
+
+                CONDITIONS.forEach(cond => {
+                    const isSelected = combatant.conditions.some(c => c.id === cond.id);
+                    //making the button
+                    const btn = document.createElement('button');
+                    btn.className = `cond-option-btn ${isSelected ? 'selected' : ''}`;
+                    btn.innerHTML = `<span>${cond.icon}</span><span>${cond.name}</span>`;
+                    //adding events
+                    btn.addEventListener('click', () => {
+                        const existingIdx = combatant.conditions.findIndex(c => c.id === cond.id);
+                        if(existingIdx >= 0 ) {
+                            combatant.conditions.splice(existingIdx, 1);
+                            btn.classList.remove('selected');
+                        } else {
+                            combatant.conditions.push({
+                                id: cond.id,
+                                name: cond.name,
+                                icon: cond.icon,
+                                color: cond.color
+                            });
+                            btn.classList.add('selected');
+                        }
+                        renderList();
+                        saveAndSync();
+                    });
+                    condModalGrid.appendChild(btn);
+                });
+                condModalOverlay.classList.add('open');
+            }
+
+            //showing list of combatants
             function renderList() {
                 combatList.innerHTML = '';
                 roundDisplay.textContent = `Round ${currentRound}`;
@@ -317,30 +587,68 @@
                 combatants.forEach((c, index) => {
                     const card = document.createElement('div');
                     card.className = `combat-card ${c.type} ${c.active ? 'active' : ''}`;
+
+                    const condBadgeHtml = c.conditions.length > 0
+                        ? `<div class="combat-conditions">
+                                ${c.conditions.map(cond => `
+                                    <span class="cond-badge" data-cond-id="${cond.id}" style="border-color: ${cond.color};" title="Click to remove ${cond.name}">
+                                        ${cond.icon} ${cond.name} <span style="opacity:0.7;">×</span>
+                                    </span>
+                                `).join('')}
+                            </div>`
+                        : '';
+
                     card.innerHTML = `
                         <div class="combat-info">
                             <div class="init-badge">${c.init}</div>
                             <div>
                                 <div class="combat-name">${c.name}</div>
-                                <small style="color: #888;">${c.type === 'pc' ? 'PC' : 'Enemy'}</small>
+                                <small style="color: #888;">${c.type === 'pc' ? 'PC' : 'Enemy'}
+                                    ${c.hidden ? ' • <span style="color:#ff8a8a;">Hidden</span>' : ''}
+                                </small>
                             </div>
-                        </div>
-                        <div class="combat-actions">
-                            <button class="btn-delete" data-index="${index}">✕</button>
                         </div>
 
                         <div class="combat-actions">
+                            <button class="btn-cond-add" title="Add or remove conditions">Cond.</button>
                             <button class="btn-vis" title="${c.hidden ? 'Show to players' : 'Hid players'}" data-index="${index}">
                                 ${c.hidden ? '🚫' : '👁️'}
                             </button>
-                            <button class="btn-delete" title="Rimuovi" data-index="${index}">✕</button>
+                            <button class="btn-delete" title="Remove" data-index="${index}">✕</button>
                         </div>
+                        ${condBadgeHtml}
                     `;
 
-                    combatList.appendChild(card);
+                    //click on card to choose turn
+                    card.addEventListener('click', (e) => {
+                        if (e.target.closest('button') || e.target.closest('.cond-badge')) return;
+                        combatants.forEach(item => item.active = false);
+                        combatants[index].active = true;
+                        activeIndex = index;
+                        renderList();
+                        saveAndSync();
+                    });
+
+                    //opening conditions selector
+                    card.querySelector('.btn-cond-add').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        openConditionModal(index);
+                    });
+
+                    //removing single condition
+                    card.querySelectorAll('.cond-badge').forEach(badge => {
+                        badge.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            const condId = badge.getAttribute('data-cond-id');
+                            combatants[index].conditions = combatants[index].conditions.filter(cond => cond.id !== condId);
+                            renderList();
+                            saveAndSync();
+                        });
+                    });
 
                     //button to show to players
-                    card.querySelector('.btn-vis').addEventListener('click', () => {
+                    card.querySelector('.btn-vis').addEventListener('click', (e) => {
+                        e.stopPropagation();
                         combatants[index].hidden = !combatants[index].hidden;
                         renderList();
                         saveAndSync();
@@ -351,8 +659,11 @@
                         combatants.splice(index, 1);
                         if(activeIndex >= combatants.length) activeIndex = 0;
                         if(combatants.length > 0) combatants[activeIndex].active = true;
-                        combatList.appendChild(card);
+                        renderList();
+                        saveAndSync();
                     });
+
+                    combatList.appendChild(card);
                 });
             }
 
@@ -373,7 +684,9 @@
                     name,
                     init,
                     type,
-                    active: false
+                    active: false,
+                    conditions: [],
+                    hidden:false
                 });
 
                 inputName.value = '';
@@ -397,6 +710,18 @@
                 }
             });
 
+            btnCloseCondModal.addEventListener('click', () => {
+                condModalOverlay.classList.remove('open');
+            });
+
+            condModalOverlay.addEventListener('click', (e) => {
+                if (e.target === condModalOverlay) {
+                    condModalOverlay.classList.remove('open');
+                }
+            });
+
+
+            //--------------------------BOTTOM BAR----------------------------------
             //next turn
             btnNext.addEventListener('click', () => {
                 if(combatants.length === 0) return;
@@ -432,9 +757,12 @@
             //analyzing datas
             window.addEventListener('DOMContentLoaded', async () => {
                 const data = await ipcRenderer.invoke('get-initiative');
-                if(data && data.list) {
-                    combatants = data.list;
-                    checkProject.checked = data.isVisible || false;
+                if(data) {
+                    if(data.list) combatants = data.list;
+                    if(data.round) currentRound = data.round;
+                    if(data.activeIndex !== undefined) activeIndex = data.activeIndex;
+
+                    checkProject.checked = !!data.isVisible;
                     renderList();
                 }
             });
