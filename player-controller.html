@@ -485,14 +485,26 @@
                 viewport.classList.remove('dragover');
             });
 
-            viewport.addEventListener('drop', e => {
+            viewport.addEventListener('drop', async e => {
+                let filePath = null;
+
                 e.preventDefault();
                 e.stopPropagation();
                 viewport.classList.remove('dragover');
+
+
                 if(e.dataTransfer.files && e.dataTransfer.files.length > 0) {
                     const file = e.dataTransfer.files[0];
-                    const filePath = (webUtils && webUtils.getPathForFile) ? webUtils.getPathForFile(file) : file.path;
-                    if (filePath) {
+                    filePath = (webUtils && webUtils.getPathForFile) ? webUtils.getPathForFile(file) : file.path;
+                } else {
+                    filePath = e.dataTransfer.getData('text/plain') || await ipcRenderer.invoke('get-dragging-file');
+                }
+
+                if (filePath) {
+                    if (filePath.startsWith('file:///')) {
+                        filePath = decodeURIComponent(filePath.replace('file:///', '')).replace(/\//g, '\\');
+                    }
+                    if (/\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(filePath)) {
                         ipcRenderer.send('set-player-foreground', filePath);
                     }
                 }

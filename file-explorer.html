@@ -6,6 +6,288 @@
         <title>File Explorer</title>
 
         <style>
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+                user-select: none;
+            }
+
+            body {
+                width: 100vw;
+                height: 100vh;
+                background: #14141e;
+                color: #e0e0e0;
+                font-family: 'Palatino Linotype', Palatino, Georgia, serif;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+
+            /*---------------------------HEADER AND PATH BAR--------------------------------*/
+            .header {
+                background: #1c1c28;
+                padding: 10px 14px;
+                border-bottom: 2px solid #dfb15b;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .header-top {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+
+            .header-title {
+                font-size: 15px;
+                font-weight: bold;
+                color: #dfb15b;
+                letter-spacing: 0.5px;
+            }
+
+            .nav-bar {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            .path-input {
+                flex: 1;
+                background: #252538;
+                border: 1px solid #44445c;
+                color: #ffd97d;
+                padding: 5px 10px;
+                border-radius: 4px;
+                font-size: 12px;
+                font-family: 'Segoe UI', sans-serif;
+                outline: none;
+            }
+
+            .path-input:focus {
+                border-color: #dfb15b;
+            }
+
+            button {
+                background: #252538;
+                color: #e0e0e0;
+                border: 1px solid #44445c;
+                padding: 5px 10px;
+                border-radius: 4px;
+                cursor: pointer;
+                font-size: 12px;
+                font-weight: bold;
+                transition: all 0.2s;
+            }
+
+            button:hover {
+                background: #3a3a54;
+                color: #fff;
+                border-color: #dfb15b;
+            }
+
+            /*-----------------------------MAIN LAYOUT-----------------------------------*/
+            .main-body {
+                flex: 1;
+                display: flex;
+                overflow: hidden;
+            }
+
+            /*-----------------------SIDEBAR------------------------------------*/
+            .sidebar {
+                width: 200px;
+                background: #181824;
+                border-right: 1px solid #2d2d42;
+                display: flex;
+                flex-direction: column;
+                overflow-y: auto;
+                padding: 10px 8px;
+                gap: 12px;
+            }
+
+            .side-section-title {
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                color: #dfb15b;
+                padding: 0 4px 4px 4px;
+                border-bottom: 1px solid #2a2a3e;
+                margin-bottom: 4px;
+            }
+
+            .side-list {
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+            }
+
+            .side-item {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 6px;
+                padding: 5px 8px;
+                border-radius: 4px;
+                font-size: 12px;
+                cursor: pointer;
+                background: transparent;
+                transition: background 0.15s;
+            }
+
+            .side-item:hover {
+                background: #252538;
+            }
+
+            .side-item-name {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+                flex: 1;
+            }
+
+            .btn-remove-fav { 
+                padding: 1px 5px;
+                font-size: 10px;
+                background: transparent;
+                border: none;
+                color: #888;
+            }
+
+            .btn-remove-fav:hover {
+                color: #ff6b6b;
+                background: transparent;
+            }
+
+            /*-------------------------------FILES AREA--------------------------------------*/
+            .files-area {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+
+            .search-bar {
+                padding: 8px 12px;
+                background: #161622;
+                border-bottom: 1px solid #262638;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .search-input {
+                flex: 1;
+                background: #222233;
+                border: 1px solid #3a3a52;
+                color: #fff;
+                padding: 5px 10px;
+                border-radius: 4px;
+                font-size: 12px;
+                outline: none;
+            }
+
+            .search-input:focus {
+                border-color: #dfb15b;
+            }
+
+            .files-list {
+                flex: 1;
+                overflow-y: auto;
+                padding: 10px 12px;
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+            }
+
+            .file-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 6px 10px;
+                background: #1c1c28;
+                border: 1px solid #2a2a3e;
+                border-radius: 5px;
+                cursor: pointer;
+                transition: all 0.15s;
+                gap: 10px;
+            }
+
+            .file-row:hover {
+                background: #252538;
+                border-color: #dfb15b;
+            }
+
+            .file-row.is-image {
+                cursor: grab;
+            }
+
+            .file-row.is-image:active {
+                cursor: grabbing;
+            }
+
+            .file-left {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-width: 0;
+                flex: 1;
+            }
+
+            .file-thumb {
+                width: 32px;
+                height: 32px;
+                object-fit: cover;
+                border-radius: 3px;
+                border: 1px solid #44445c;
+                flex-shrink: 0;
+                background: #000;
+            }
+
+            .file-icon {
+                width: 32px;
+                text-align: center;
+                font-size: 18px;
+                flex-shrink: 0;
+            }
+
+            .file-name {
+                font-size: 13px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .file-actions {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                flex-shrink: 0;
+            }
+
+            .btn-icon {
+                padding: 3px 7px;
+                font-size: 12px;
+            }
+
+            .btn-fav.active {
+                color: #ffd97d;
+                border-color: #dfb15b;
+                background: #3a2b10;
+            }
+
+            .hint-footer {
+                padding: 6px 12px;
+                background: #181824;
+                border-top: 1px solid #2a2a3e;
+                font-size: 11px;
+                color: #8888aa;
+                text-align: center;
+            }
             
         </style>
 
@@ -13,7 +295,269 @@
 
     <body>
         
+        <!--HEADER-->
+        <div class="header">
+            <div class="header-top">
+                <span class="header-title">File Explorer</span>
+                <button id="btn-refresh" title="Update directories">Update</button>
+            </div>
+            <div class="nav-bar">
+                <button id="btn-up" title="Previous directory">Up</button>
+                <input type="text" class="path-input" id="path-input" placeholder="Directory path...">
+                <button id="btn-go">Go</button>
+            </div>
+        </div>
 
+        <!--MAIN BODY-->
+        <div class="main-body">
+            <div class="sidebar">
+                <!--PREFERENCIES-->
+                <div>
+                    <div class="side-section-title">Preferencies</div>
+                    <div class="side-list" id="favorites-list"></div>
+                </div>
+
+                <!--DEVICE FOLDERS-->
+                <div>
+                    <div class="side-section-title">Device</div>
+                    <div class="side-list" id="quick-access-list"></div>
+                </div>
+                
+            </div>
+
+            <!--FILES AREAS-->
+            <div class="files-area">
+                <div class="search-bar">
+                    <input type="text" class="search-input" id="search-input" placeholder="Filtering current directory...">
+                </div>
+                <div class="files-list" id="files-list"></div>
+            </div>
+        </div>
+
+        <div class="hint-footer">
+            Move pictures in the preview / Open files / Save preferencies
+        </div>
+
+        <script>
+            const { ipcRenderer } = require('electron');
+
+            const pathInput = document.getElementById('path-input');
+            const btnUp = document.getElementById('btn-up');
+            const btnGo = document.getElementById('btn-go');
+            const btnRefresh = document.getElementById('btn-refresh');
+            const searchInput = document.getElementById('search-input');
+            const filesList = document.getElementById('files-list');
+            const favoritesList = document.getElementById('favorites-list');
+            const quickAccessList = document.getElementById('quick-access-list');
+
+            let currentPath = '';
+            let parentPath = '';
+            let currentItems = [];
+            let favorites = [];
+
+            function getFileIcon(item) {
+                if(item.isDirectory) return '📁';
+                const ext = item.ext.toLowerCase();
+                if (ext === 'pdf') return '📕';
+                if(['.doc', '.docx', '.txt', '.md'].includes(ext)) return '📄';
+                if(['.mp3', '.wav', '.ogg', '.flac', '.m4a'].includes(ext)) return '🎵';
+                if(['.mp4', '.mkv', '.webm', '.avi'].includes(ext)) return '🎬';
+                return '📃';
+            }
+
+            //----------------------------FAVORITES PATHS-----------------------------------------
+
+            async function loadFavorites() {
+                favorites = await ipcRenderer.invoke('get-favorites');
+                renderFavorites();
+                renderFiles();
+            }
+
+            function renderFavorites() {
+                favoritesList.innerHTML = '';
+
+                if (favorites.length === 0) {
+                    favoritesList.innerHTML = `<div style="font-size: 11px; color: #666; padding: 4px;">No favorites... </div>`;
+                    return;
+                }
+
+                favorites.forEach(fav => {
+                    const row = document.createElement('div');
+                    row.className = 'side-item';
+                    if (fav.isImage) row.setAttribute('draggable', 'true');
+
+                    row.innerHTML = `
+                        <div class="side-item-name" title="${fav.path}">
+                            <span>${fav.isDirectory ? '📁' : (fav.isImage ? '🖼️' : '📄')}</span>
+                            <span style="overflow:hidden; text-overflow:ellipsis;">${fav.name}</span>
+                        </div>
+                        <button class="btn-remove-fav" title="Rimuovi dai preferiti">✕</button>`;
+
+                    if(fav.isImage) {
+                        row.addEventListener('dragstart', (e) => {
+                            e.dataTransfer.setData('text/plain',  fav.path);
+                            e.dataTransfer.effectAllowed = 'copy';
+                            ipcRenderer.send('set-dragging-file', fav.path);
+                        });
+                    }
+
+                    row.querySelector('.side-item-name').addEventListener('click', () => {
+                        if (fav.isDirectory) {
+                            navigateTo(fav.path);
+                        } else {
+                            ipcRenderer.send('open-explorer-file', fav.path);
+                        }
+                    });
+
+                    row.querySelector('.btn-remove-fav').addEventListener('click', async (e) => {
+                        e.stopPropagation();
+                        favorites = await ipcRenderer.invoke('toggle-favorites', fav);
+                        renderFavorites();
+                        renderFiles();
+                    });
+
+                    favoritesList.appendChild(row);
+                });
+            }
+
+            //--------------------------NORMAL EXPLORER------------------------------------
+            async function navigateTo(dirPath) {
+                const res = await ipcRenderer.invoke('open-explorer-dir', dirPath);
+
+                if(!res || res.error) {
+                    alert(res ? res.error : 'Directory not found.');
+                    return;
+                }
+
+                currentPath = res.currentPath;
+                parentPath = res.parentPath;
+                currentItems = res.items;
+                pathInput.value = currentPath;
+                searchInput.value = '';
+                renderFiles();
+            }
+
+            function renderFiles() {
+                filesList.innerHTML = '';
+                const filter = searchInput.value.trim().toLowerCase();
+
+                const filtered = currentItems.filter(item => 
+                    item.name.toLowerCase().includes(filter)
+                );
+
+                if(filtered.length === 0) {
+                    filesList.innerHTML = `<div style="text-align: center; color: #666; margin-top: 30px; font-size: 12px;">Directory not found.</div>`;
+                    return;
+                }
+
+                filtered.forEach(item => {
+                    const isFav = favorites.some(f => f.path === item.path);
+                    const row = document.createElement('div');
+                    row.className = `file-row ${item.isImage ? 'is-image' : ''}`;
+
+                    if (item.isImage) {
+                        row.setAttribute('draggable', 'true');
+                        row.addEventListener('dragstart', (e) => {
+                            e.dataTransfer.setData('text/plain',  item.path);
+                            e.dataTransfer.effectAllowed = 'copy';
+                            ipcRenderer.send('set-dragging-file', item.path);
+                        });
+                    }
+
+                    const previewEl = item.isImage
+                        ? `<img class="file-thumb" draggable="false" src="file:///${item.path.replace(/\\/g, '/')}" loading="lazy">`
+                        : `<div class="file-icon">${getFileIcon(item)}</div>`;
+
+                    const projectBtn = item.isImage
+                        ? `<button class="btn-icon btn-project" title="Proietta subito sullo schermo dei giocatori">👁️</button>`
+                        : '';
+
+                    row.innerHTML = `
+                        <div class="file-left" title="${item.path}">
+                            ${previewEl}
+                            <span class="file-name">${item.name}</span>
+                        </div>
+                        <div class="file-actions">
+                            ${projectBtn}
+                            <button class="btn-icon btn-fav ${isFav ? 'active' : ''}" title="${isFav ? 'Remove from favorites' : 'Save in favorites'}">
+                                ${isFav ? '★' : '☆'}
+                            </button>
+                        </div>`;
+
+                    //double click
+                    row.addEventListener('dblclick', (e) => {
+                        if(e.target.closest('button')) return;
+                        if (item.isDirectory) {
+                            navigateTo(item.path);
+                        } else {
+                            ipcRenderer.send('open-explorer-file', item.path);
+                        }
+                    });
+
+                    //show with a click
+                    if(item.isImage) {
+                        row.querySelector('.btn-project').addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            ipcRenderer.send('set-player-foreground', item.path);
+                        });
+                    }
+
+                    //add / remove from favorites
+                    row.querySelector('.btn-fav').addEventListener('click', async (e) => {
+                        e.stopPropagation();
+                        favorites = await ipcRenderer.invoke('toggle-favorites', {
+                            name: item.name,
+                            path: item.path,
+                            isDirectory: item.isDirectory,
+                            isImage: item.isImage
+                        });
+                        renderFavorites();
+                        renderFiles();
+                    });
+
+                    filesList.appendChild(row);
+                });
+            }
+
+            //-----------------------------BUTTONS AND INPUTS------------------------------------
+            btnUp.addEventListener('click', () => {
+                if(parentPath && parentPath !== currentPath) {
+                    navigateTo(parentPath);
+                }
+            });
+
+            btnGo.addEventListener('click', () => {
+                const target = pathInput.value.trim();
+                if(target) navigateTo(target);
+            });
+
+            pathInput.addEventListener('keypress', (e) => {
+                if(e.key === 'Enter') btnGo.click();
+            });
+
+            btnRefresh.addEventListener('click', () => {
+                if (currentPath) navigateTo(currentPath);
+            });
+
+            searchInput.addEventListener('input', renderFiles);
+
+            //send the signal if the window is ready
+            window.addEventListener('DOMContentLoaded', async () => {
+                const sysInfo = await ipcRenderer.invoke('get-explorer-system-paths');
+                quickAccessList.innerHTML = '';
+
+                sysInfo.quickLinks.forEach(link => {
+                    const row = document.createElement('div');
+                    row.className = 'side-item';
+                    row.innerHTML = `<div class="side-item-name"><span>${link.icon}</span><span>${link.name}</span></div>`;
+                    row.addEventListener('click', () => navigateTo(link.path));
+                    quickAccessList.appendChild(row);
+                });
+
+                await loadFavorites();
+                navigateTo(sysInfo.defaultPath);
+            });
+        </script>
     </body>
 
 </html>

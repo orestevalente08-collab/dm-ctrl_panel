@@ -355,6 +355,7 @@
     <div class="top-bar">
         <button id="btn-word">Notes</button>
         <button id="btn-manuals">Manuals</button>
+        <button id="btn-file-explorer">Files</button>
         <button id="btn-initiative" style="border-color: #dfb15b; color: #ffd97d;">Initiative</button>
         <button id="btn-screen2">Player's Screen</button>
         <button id="btn-open-controller">Open Controller</button>
@@ -426,6 +427,7 @@
 
         const btnWord = document.getElementById('btn-word');
         const btnManuals = document.getElementById('btn-manuals');
+        const btnFileExplorer = document.getElementById('btn-file-explorer');
         const btnScreen2 = document.getElementById('btn-screen2');
         const btnInitiative = document.getElementById('btn-initiative');
         const btnOpenController = document.getElementById('btn-open-controller');
@@ -437,6 +439,8 @@
         const miniFg = document.getElementById('mini-fg');
         const btnClearImage = document.getElementById('btn-clear-image');
 
+        //---------------------------BASIC BUTTON ANCD FEATURES-----------------------------------------
+
         // Opening selector for Word file
         btnWord.addEventListener('click', () => {
             ipcRenderer.send('open-notes-dialog');
@@ -445,6 +449,11 @@
         // Opening selector for directory
         btnManuals.addEventListener('click', () => {
             ipcRenderer.send('open-manuals-dialog');
+        });
+
+        //opening file explorer
+        btnFileExplorer.addEventListener('click', () => {
+            ipcRenderer.send('open-explorer-window');
         });
 
         // Activating the second screen
@@ -477,6 +486,7 @@
         });
 
         //-----------------------------DRAG AND DROP PREVIEWBOX------------------------------------------
+
         window.addEventListener('dragover', (e) => e.preventDefault(), false);
         window.addEventListener('drop', (e) => e.preventDefault(), false);
 
@@ -493,7 +503,9 @@
             previewbox.classList.remove('dragover');
         });
 
-        previewbox.addEventListener('drop', (e) => {
+        previewbox.addEventListener('drop', async (e) => {
+            let filePath = null;
+
             e.preventDefault();
             e.stopPropagation();
             previewbox.classList.remove('dragover');
@@ -501,9 +513,21 @@
             if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
                 const file = e.dataTransfer.files[0];
                 //compatibility with all versions of electron
-                const filePath = (webUtils && webUtils.getPathForFile) ? webUtils.getPathForFile(file) : file.path;
+                filePath = (webUtils && webUtils.getPathForFile) ? webUtils.getPathForFile(file) : file.path;
 
                 if (filePath) ipcRenderer.send('set-player-foreground', filePath);
+            } else {
+                filePath = e.dataTransfer.getData('text/plain') || await ipcRenderer.invoke('get-dragging-file');
+            }
+
+            if (filePath) {
+                // cleaning file:///
+                if (filePath.startsWith('file:///')) {
+                    filePath = decodeURIComponent(filePath.replace('file:///', '')).replace(/\//g, '\\');
+                }
+                if (/\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(filePath)) {
+                    ipcRenderer.send('set-player-foreground', filePath);
+                }
             }
         });
 
@@ -519,7 +543,7 @@
                 if (!fgPath) miniDefault.style.display = 'flex';
             }
             if (fgPath) {
-                miniFg.src = fgPath.replace(/\\/g, '/');
+                miniFg.src = `file:///${fgPath.replace(/\\/g, '/')}`;
                 miniFg.style.display = 'block';
                 btnClearImage.style.display = 'block';
                 miniDefault.style.display = 'none';

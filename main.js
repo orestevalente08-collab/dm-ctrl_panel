@@ -5,6 +5,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, screen, desktopCapturer } = 
 const path = require('path');   //library to use paths
 const fs = require('fs');   //library to use file system
 const mammoth = require('mammoth'); //library to read word files
+const os = require('os'); //library to manage the operative system
 
 let layout = null;  //size of windows
 
@@ -14,17 +15,20 @@ let manualsWindow;  // window with manuals directory
 let playerWindow;   // window with the players' screen
 let playerControllerWindow; //window for the control of the players' screen
 let initiativeWindow;   //window to managing initiative
-let musicPlayerWindow;  //window to play music
+let fileExplorerWindow;  //window to file explorer
 
 let currentFilePath = null; // file word's path
 let currentDirectoryPath = null;    //manuals directory's path
 let fileWatcher = null;     // watcher to save the word file
 let reloadTimeout = null;
+let currentFilesFolderPath = null;  //file explorer's folder path
 
 let savedSeason = null; //saved season to remember it
 let savedSession = null;    //saved session to remember it
 
 let pendingPdfToLoad = null;    // PDF to load
+
+let currentlyDraggingFile = null;
 
 let currentBgImage = null;  //background image for second screen
 let currentFgImage = null;  //added element in second screen
@@ -32,13 +36,13 @@ let isBlackoutActive = false;  //if there's the blackout window
 let currentViewTransform = { normX: 0, normY: 0, scale: 1}; //position and zoom for second screen
 
 let currentInitiativeData = {list: [], round: 1, activeIndex: 0, isVisible: false }; //to keep initiative
-let isInitiativeVisibleOnScreen = false;    //if there's the initiative window
 
 let currentMusicFolderPath = null;  //music folder's path
 const AUDIO_EXTS = ['.mp3', '.wav', '.ogg', '.flac', '.m4a', '.aac'];   //music extensions
 
 const sessionFilePath = path.join(__dirname, 'session.json');
 const initiativeFilePath = path.join(__dirname, 'initiative.json');
+const favoritesFilePath = path.join(__dirname, 'favorites.json');
 
 //---------------------------------MANAGING SIZE OF WINDOWS-------------------------------------------
 //counting the perfect positions for windows
@@ -51,9 +55,11 @@ function getLayoutMetrics() {
     const centerWindth = Math.round(width * 0.38);
     const rightWidth = width - leftWidth - centerWindth;
 
-    //height for first column
+    //height for the columns
     const leftTopHeight = Math.round(height * 0.5);
     const leftBottomHeight = height - leftTopHeight;
+    const rightTopHeight = Math.round(height * 0.65);
+    const rightBottomHeight = Math.round(height * 0.35);
 
     return {
         //control panel
@@ -82,8 +88,17 @@ function getLayoutMetrics() {
             x: x + leftWidth + centerWindth,
             y: y,
             width: rightWidth,
-            height: height
+            height: rightTopHeight
         },
+
+        //file explorer
+        explorer: {
+            x: x + leftWidth + centerWindth,
+            y: y + rightTopHeight,
+            width: rightWidth,
+            height: rightBottomHeight
+        },
+
         //controller
         controller: {
             x: x + Math.round(width * 0.1),
@@ -132,7 +147,7 @@ function createWindow() {
             if(data.savedSeason) savedSeason = data.savedSeason;
             if(data.savedSession) savedSession = data.savedSession;
 
-            if (data.wordFilePath && fs.existsSync(data.wordFilePath)) {
+            if (data.notesWindowOpen) {
                 currentFilePath = data.wordFilePath;
                 startWatchingFile(currentFilePath);
                 console.log("Reloading last word file:", currentFilePath);
@@ -152,14 +167,36 @@ function createWindow() {
                     });
                     notesWindow.loadFile('notes.html');
                 }
-
-                //if there was amusic folder opened
-                if(data.musicFolder && fs.existsSync(data.musicFolder)) {
-                    currentMusicFolderPath = data.musicFolder;
-                }
             }
 
-            if (data.manualsFolderPath && fs.existsSync(data.manualsFolderPath)) {
+            //if there was amusic folder opened
+            if(data.musicFolder && fs.existsSync(data.musicFolder)) {
+                currentMusicFolderPath = data.musicFolder;
+            }
+
+            //if there is a saved files folder open it
+            if (data.fileExplorerWindowOpen) {
+                currentFilesFolderPath = data.filesFolder;
+                console.log("Reloading last explored directory: ", currentFilesFolderPath);
+
+                fileExplorerWindow = new BrowserWindow({
+                    x: layout.explorer.x,
+                    y: layout.explorer.y,
+                    height: layout.explorer.height,
+                    width: layout.explorer.width,
+                    resizable: true,
+                    title: "File Explorer",
+                    webPreferences: {
+                        nodeIntegration: true,
+                        contextIsolation: false
+                    }
+                });
+
+                fileExplorerWindow.loadFile('file-explorer.html');
+            }
+            
+
+            if (data.manualsDirectoryOpen) {
                 currentDirectoryPath = data.manualsFolderPath;
                 console.log("Reloading last manuals directory: ", currentDirectoryPath);
 
@@ -769,6 +806,194 @@ ipcMain.on('request-saved-music', () => {
     }
 });
 
+//----------------------------------FILE EXPLORER----------------------------------------------------
+
+function openOrFocusFileExplorer() {
+    const layout = getLayoutMetrics();
+
+    if(!fileExplorerWindow || fileExplorerWindow.isDestroyed()) {
+        fileExplorerWindow = new BrowserWindow({
+            x: layout.explorer.x,
+            y: layout.explorer.y,
+            height: layout.explorer.height,
+            width: layout.explorer.width,
+            resizable: true,
+            title: "File Explorer",
+            webPreferences: {
+                nodeIntegration: true,
+                contextIsolation: false
+            }
+        });
+
+        fileExplorerWindow.loadFile('file-explorer.html');
+
+        fileExplorerWindow.on('closed', () => {
+            fileExplorerWindow = null;
+        }); 
+
+    } else {
+        if(fileExplorerWindow.isMinimized()) fileExplorerWindow.restore();
+        fileExplorerWindow.focus();
+    }
+
+}
+
+//loading favorites paths
+function loadFavorites() {
+    if(!fs.existsSync(favoritesFilePath)) return [];
+
+    try {
+        return JSON.parse(fs.readFileSync(favoritesFilePath, 'utf-8'));
+    } catch (err) {
+        return [];
+    }
+}
+
+//-------------------------------------IPC FILE EXPLORER-------------------------------------------------
+
+//opening explorer window
+ipcMain.on('open-explorer-window', () => {
+    openOrFocusFileExplorer();
+});
+
+//getting main system paths
+ipcMain.handle('get-explorer-system-paths', () => {
+    const home = os.homedir();
+    const quickLinks = [
+        { name: 'Desktop', icon: '🖥️', path: path.join(home, 'Desktop') },
+        { name: 'Documenti', icon: '📄', path: path.join(home, 'Documents') },
+        { name: 'Immagini', icon: '🖼️', path: path.join(home, 'Pictures') },
+        { name: 'Download', icon: '⬇️', path: path.join(home, 'Downloads') }
+    ].filter(q => fs.existsSync(q.path));
+
+    //finding unit disks
+    ['C:', 'D:', 'E:', 'F:', 'G:'].forEach(drive => {
+        const drivePath = drive + '\\';
+        if(fs.existsSync(drivePath)) {
+            quickLinks.push({ name: `Disco (${drive})`, icon:'💾', path: drivePath});
+        }
+    });
+
+    return {
+        defaultPath: fs.existsSync(currentFilesFolderPath) ? currentFilesFolderPath : home,
+        quickLinks
+    };
+});
+
+//opening a dir with double click
+ipcMain.handle('open-explorer-dir', (event, dirPath) => {
+    try {
+        if (!dirPath || !fs.existsSync(dirPath)) {
+            return {error: 'Path not found.'};
+        }
+        const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+        const items = [];
+
+        for(const entry of entries) {
+            //jump hidden files with $ or .
+            if(entry.name.startsWith('$') || entry.name === "System Volume Information") continue;
+
+            const fullPath = path.join(dirPath, entry.name);
+            const isDir = entry.isDirectory();
+            const ext = isDir ? '' : path.extname(entry.name).toLowerCase();
+            const isImage = !isDir && ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp'].includes(ext);
+
+            items.push({
+                name: entry.name,
+                path: fullPath,
+                isDirectory: isDir,
+                ext,
+                isImage
+            });
+        }
+
+        items.sort((a, b) => {
+            if(a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
+            return a.name.localeCompare(b.name);
+        });
+
+        currentFilesFolderPath = dirPath;
+
+        return {
+            currentPath: path.resolve(dirPath),
+            parentPath: path.dirname(path.resolve(dirPath)),
+            items
+        };
+
+    } catch(err) {
+        return { error: "ERROR: directory not found."};
+    }
+});
+
+//opening a file from explorer
+ipcMain.on('open-explorer-file', (event, filePath) => {
+    if(!filePath || !fs.existsSync(filePath)) return;
+
+    //if is a pdf, open it in the viewer
+    if (path.extname(filePath).toLowerCase() === '.pdf') {
+        const targetPage = 1;
+        pendingPdfToLoad = { filePath, page: targetPage };
+        if (!pdfViewerWindow || pdfViewerWindow.isDestroyed()) {
+            layout = getLayoutMetrics();
+            pdfViewerWindow = new BrowserWindow({
+                x: layout.pdfViewer.x,
+                y: layout.pdfViewer.y,
+                alwaysOnTop: true,
+                width: layout.pdfViewer.width,
+                height: layout.pdfViewer.height,
+                title: "PDF Viewer",
+                webPreferences: {
+                    nodeIntegration: true,
+                    contextIsolation: false
+                }
+            });
+            pdfViewerWindow.loadFile('pdf-viewer.html');
+        } else {
+            pdfViewerWindow.focus();
+            pdfViewerWindow.webContents.send('load-pdf', { filePath, page: targetPage });
+        }
+    } else {
+        //open file with shell
+        shell.openPath(filePath);
+    }
+});
+
+//getting favorites from file .json
+ipcMain.handle('get-favorites', () => {
+    return loadFavorites();
+});
+
+//rendering favorites
+ipcMain.handle('toggle-favorites', (event, item) => {
+    let favs = loadFavorites();
+    const existsIndex = favs.findIndex(f => f.path === item.path);
+
+    if(existsIndex >= 0) {
+        favs.splice(existsIndex, 1);
+    } else {
+        favs.push(item);
+    }
+
+    try{
+        fs.writeFileSync(favoritesFilePath, JSON.stringify(favs, null, 2), 'utf-8');
+    } catch (err) {
+        console.error("ERROR: saved favorites not found: ", err);
+    }
+
+    return favs;
+});
+
+//DRAG & DROP
+ipcMain.on('set-dragging-file', (event, filePath) => {
+    currentlyDraggingFile = filePath;
+});
+
+ipcMain.handle('get-dragging-file', () => {
+    const file = currentlyDraggingFile;
+    currentlyDraggingFile = null;
+    return file;
+});
+
 // ---------------------------------------- SAVE AND QUIT -------------------------------------------------
 
 ipcMain.on('save-and-quit', () => {
@@ -777,10 +1002,12 @@ ipcMain.on('save-and-quit', () => {
         manualsFolderPath: currentDirectoryPath,
         manualsDirectoryOpen: (manualsWindow && !manualsWindow.isDestroyed()),
         notesWindowOpen: (notesWindow && !notesWindow.isDestroyed()),
+        fileExplorerWindowOpen: (fileExplorerWindow && !fileExplorerWindow.isDestroyed()),
         savedSeason: savedSeason,
         savedSession: savedSession,
         bgImage: currentBgImage,
-        musicFolder: currentMusicFolderPath
+        musicFolder: currentMusicFolderPath,
+        filesFolder: currentFilesFolderPath
     };
 
     try {
