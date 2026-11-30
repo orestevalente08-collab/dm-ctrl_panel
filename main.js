@@ -498,9 +498,6 @@ ipcMain.handle('delete-bookmark', (event, { filePath, id}) =>  {    //delting a 
     return update;
 });
 
-//----------------------------------MUSIC PLAYER--------------------------------------
-
-
 //----------------------------------------------- PLAYERS SCREEN ------------------------------------------
 
 function sendPlayerState() {
