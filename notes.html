@@ -27,6 +27,7 @@
             .controls { /* upper control panel */
                 flex-shrink: 0;
                 align-items: center;
+                flex-wrap: wrap;
                 display: flex;
                 gap: 10px;
                 padding: 8px 16px;
@@ -184,6 +185,7 @@
     <body>
 
         <div class="controls">
+
             <label for="season-select">Season:</label>
             <select id="season-select"></select>
 
@@ -191,6 +193,7 @@
             <select id="session-select"></select>
 
             <button id="btn-open-word" class="btn-word">Modify with Word</button>
+            <button id="btn-change-word">Load Word</button>
         </div>
 
         <div class="notes-display" id="notes-display">
@@ -204,10 +207,17 @@
             const seasonSelect = document.getElementById('season-select');
             const sessionSelect = document.getElementById('session-select');
             const notesDisplay = document.getElementById('notes-display');
+            const btnChangeWord = document.getElementById('btn-change-word');
             const btnOpenWord = document.getElementById('btn-open-word');
 
             let seasonToRestore = null; //variable to restore season
             let sessionToRestore = null;    //variable to restore session
+
+            if(btnChangeWord) {
+                btnChangeWord.addEventListener('click', () => {
+                    ipcRenderer.send('open-notes-dialog');
+                });
+            }
 
             btnOpenWord.addEventListener('click', () => {   //clicking the button, it send the signal to open Word
                 ipcRenderer.send('open-in-word');

@@ -1,7 +1,7 @@
 // ---------------------------------------- LIBRARIES -------------------------------------------------
 
 //  app = main window, BrowserWindow = make windows, ipcMain = manage signals, dialog = open os's windows, shell = shell of the computer
-const { app, BrowserWindow, ipcMain, dialog, shell, screen, desktopCapturer } = require('electron'); //library to use electron
+const { app, BrowserWindow, ipcMain, dialog, shell, screen, desktopCapturer, Menu } = require('electron'); //library to use electron
 const path = require('path');   //library to use paths
 const fs = require('fs');   //library to use file system
 const mammoth = require('mammoth'); //library to read word files
@@ -122,6 +122,7 @@ function getLayoutMetrics() {
 
 function createWindow() {
     layout = getLayoutMetrics();
+    Menu.setApplicationMenu(null);  //removing default ber of electron
 
     mainWindow = new BrowserWindow({    // main bar with buttons
         x: layout.main.x,
@@ -278,6 +279,7 @@ ipcMain.on('open-notes-dialog', async () => {
     if (result.canceled || result.filePaths.length === 0) return;
 
     currentFilePath = result.filePaths[0];
+    startWatchingFile(currentFilePath);
 
     if (!notesWindow || notesWindow.isDestroyed()) {
         notesWindow = new BrowserWindow({
@@ -296,9 +298,8 @@ ipcMain.on('open-notes-dialog', async () => {
         attachWindowDropDetection(notesWindow, 'Notes');
     } else {
         notesWindow.focus();
+        await loadAndSendWordFile(currentFilePath);
     }
-
-    startWatchingFile(currentFilePath);
 });
 
 ipcMain.on('notes-window-ready', async () => {
