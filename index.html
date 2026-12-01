@@ -349,7 +349,6 @@
         <button id="btn-file-explorer">Files</button>
         <button id="btn-initiative" style="border-color: #dfb15b; color: #ffd97d;">Initiative</button>
         <button id="btn-screen2">Player's Screen</button>
-        <button id="btn-open-controller">Open Controller</button>
     </div>
 
     <!--MUSIC PLAYER-->
@@ -420,7 +419,6 @@
         const btnFileExplorer = document.getElementById('btn-file-explorer');
         const btnScreen2 = document.getElementById('btn-screen2');
         const btnInitiative = document.getElementById('btn-initiative');
-        const btnOpenController = document.getElementById('btn-open-controller');
 
         const previewbox = document.getElementById('previewbox');
         const miniDefault = document.getElementById('mini-default');
@@ -453,11 +451,6 @@
         //opening initiative
         btnInitiative.addEventListener('click', () => {
             ipcRenderer.send('open-initiative-window');
-        });
-
-        // opening the controller window
-        btnOpenController.addEventListener('click', () => {
-            ipcRenderer.send('open-player-controller');
         });
 
         previewbox.addEventListener('dblclick', () => {
