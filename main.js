@@ -8,6 +8,7 @@ const mammoth = require('mammoth'); //library to read word files
 const os = require('os'); //library to manage the operative system
 
 let layout = null;  //size of windows
+let isQuitting = false;
 
 let mainWindow;     // main window with all features
 let notesWindow;    // window with DM's notes
@@ -138,6 +139,13 @@ function createWindow() {
     });
 
     mainWindow.loadFile('index.html');  //loading the main html file bar
+
+    mainWindow.on('close', (e) => {
+        if (!isQuitting) {
+            e.preventDefault();
+            saveAndQuit();
+        }
+    });
 
     // realoading saved session
     if (fs.existsSync(sessionFilePath)) {
@@ -994,7 +1002,10 @@ ipcMain.handle('get-dragging-file', () => {
 
 // ---------------------------------------- SAVE AND QUIT -------------------------------------------------
 
-ipcMain.on('save-and-quit', () => {
+function saveAndQuit() {
+    if(isQuitting) return;
+    isQuitting = true;
+
     const sessionData = {
         wordFilePath: currentFilePath,
         manualsFolderPath: currentDirectoryPath,
@@ -1017,4 +1028,8 @@ ipcMain.on('save-and-quit', () => {
 
     if (fileWatcher) fileWatcher.close();
     app.quit();
+}
+
+ipcMain.on('save-and-quit', () => {
+    saveAndQuit();
 });
