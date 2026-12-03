@@ -20,10 +20,11 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             display: flex;
             align-items: center;
-            gap: 30px;
+            gap: 14px;
             user-select: none;
-            overflow: hidden;
-            height: 100vh;
+            overflow-x: hidden;
+            overflow-y: auto;
+            height: auto;
             box-sizing: border-box;
         }
 
@@ -32,13 +33,19 @@
             flex-wrap: wrap;
             align-items: center;
             justify-content: center;
-            margin-bottom: 30px;
+            margin-bottom: 0;
             gap: 12px;
             width: 100%;
         }
 
         .top-bar button {
             white-space: nowrap;
+        }
+        
+        .top-bar button.active {
+            background: #3a2b10;
+            border-color: #dfb15b;
+            color: #ffd97d;
         }
 
         button {
@@ -70,7 +77,7 @@
             border: 1px solid #333348;
             border-radius: 6px;
             padding: 10px 12px;
-            display: flex;
+            display: none;
             flex-direction: column;
             gap: 8px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
@@ -237,7 +244,7 @@
         
         /* ------------------- SECOND SCREEN PREVIEW ------------------- */
         .preview-container {
-            display: flex;
+            display: none;
             flex-direction: column;
             align-items: center;
             gap: 6px;
@@ -348,6 +355,7 @@
         <button id="btn-manuals">Manuals</button>
         <button id="btn-file-explorer">Files</button>
         <button id="btn-initiative" style="border-color: #dfb15b; color: #ffd97d;">Initiative</button>
+        <button id="btn-toggle-music" style="border-color: #9d72d6; color: #d6bdfa;">Music</button>
         <button id="btn-screen2">Player's Screen</button>
     </div>
 
@@ -420,13 +428,25 @@
         const btnScreen2 = document.getElementById('btn-screen2');
         const btnInitiative = document.getElementById('btn-initiative');
 
+        const btnToggleMusic = document.getElementById('btn-toggle-music');
+        const musicDock = document.querySelector('.music-dock');
+
+        const previewContainer = document.querySelector('.preview-container');
         const previewbox = document.getElementById('previewbox');
         const miniDefault = document.getElementById('mini-default');
         const miniBg = document.getElementById('mini-bg');
         const miniFg = document.getElementById('mini-fg');
         const btnClearImage = document.getElementById('btn-clear-image');
 
-        //---------------------------BASIC BUTTON ANCD FEATURES-----------------------------------------
+        //---------------------------BASIC BUTTON AND FEATURES-----------------------------------------
+
+        //updating the window height
+        function updateWindowHeight() {
+            requestAnimationFrame(() => {
+                const targetHeight = Math.ceil(document.body.getBoundingClientRect().height);
+                ipcRenderer.send('resize-main-window', targetHeight);
+            });
+        }
 
         // Opening selector for Word file
         btnWord.addEventListener('click', () => {
@@ -451,6 +471,14 @@
         //opening initiative
         btnInitiative.addEventListener('click', () => {
             ipcRenderer.send('open-initiative-window');
+        });
+
+        //opening music player
+        btnToggleMusic.addEventListener('click', () => {
+            const isHidden = musicDock.style.display === '' || musicDock.style.display === 'none';
+            musicDock.style.display = isHidden ? 'flex' : 'none';
+            btnToggleMusic.classList.toggle('active', isHidden);
+            updateWindowHeight();
         });
 
         previewbox.addEventListener('dblclick', () => {
@@ -510,7 +538,13 @@
 
         //live players' screen
 
-        ipcRenderer.on('sync-preview', (event, { bgPath, fgPath }) => {
+        ipcRenderer.on('sync-preview', (event, { bgPath, fgPath, isPlayerScreenOpen }) => {
+            if(isPlayerScreenOpen !== undefined) {
+                previewContainer.style.display = isPlayerScreenOpen ? 'flex' : 'none';
+                btnScreen2.classList.toggle('active', isPlayerScreenOpen);
+                updateWindowHeight();
+            }
+
             if (bgPath) {
                 miniBg.style.backgroundImage = `url('${bgPath.replace(/\\/g, '/')}')`;
                 miniBg.style.display = 'block';
@@ -751,6 +785,7 @@
         window.addEventListener('DOMContentLoaded', () => {
             ipcRenderer.send('main-window-ready');
             ipcRenderer.send('request-saved-music');    //asking if there's a saved list
+            updateWindowHeight();
         });
     </script>
 </body>

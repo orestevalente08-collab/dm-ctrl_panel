@@ -61,6 +61,7 @@ function getLayoutMetrics() {
     const leftBottomHeight = height - leftTopHeight;
     const rightTopHeight = Math.round(height * 0.65);
     const rightBottomHeight = Math.round(height * 0.35);
+    const centerHeight = 130;
 
     return {
         //control panel
@@ -68,7 +69,7 @@ function getLayoutMetrics() {
             x: x + leftWidth,
             y: y,
             width: centerWindth,
-            height: height
+            height: centerHeight
         },
         //notes
         notes: {
@@ -514,7 +515,8 @@ function sendPlayerState() {
         bgPath: currentBgImage, 
         fgPath: currentFgImage,
         blackout: isBlackoutActive,
-        initiativeData: currentInitiativeData
+        initiativeData: currentInitiativeData,
+        isPlayerScreenOpen: !!(playerWindow && !playerWindow.isDestroyed())
     };
 
     if(playerWindow && !playerWindow.isDestroyed()) {
@@ -565,6 +567,7 @@ function createOrFocusPlayerWindow() {
 
         playerWindow.on('closed', () => {
             playerWindow = null;
+            sendPlayerState();
         });
 
     } else {
@@ -639,6 +642,21 @@ ipcMain.on('sync-view-transform', (event, transformData) => {
         playerWindow.webContents.send('apply-player-transform', transformData);
     }
 });
+
+ipcMain.on('main-window-ready', () => {
+    sendPlayerState();
+});
+
+//resizing main window
+ipcMain.on('resize-main-window', (event, contentHeight) => {
+    if(!mainWindow || mainWindow.isDestroyed()) return;
+
+    const maxHeight = screen.getPrimaryDisplay().workArea.height - 40;
+    const targetHeight = Math.min(Math.max(Math.ceil(contentHeight), 70), maxHeight);
+    const [currentWidth] = mainWindow.getContentSize();
+
+    mainWindow.setContentSize(currentWidth, targetHeight);
+})
 //-----------------------------------------MANAGING INITIATIVE---------------------------------------------------
 if (fs.existsSync(initiativeFilePath)) {
     try {
