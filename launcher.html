@@ -1,19 +1,294 @@
 <!DOCTYPE html>
 
-<html lang="eng">
+<html lang="en">
     <head>
         <meta charset="UTF-8">
         <title>GM CTRLPanels</title>
 
         <style>
 
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+                user-select: none;
+            }
+
+            body {
+                width: 100vw;
+                height: 100vh;
+                background: radial-gradient(circle at top, #1f1b2e 0%, #111119 100%);
+                color: #e0e0e0;
+                font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+
+            /*------------------------HEADER-----------------------------*/
+            .header {
+                padding: 18px 24px;
+                background: #181824;
+                border-bottom: 2px solid #dfb15b;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+            }
+
+            .title {
+                font-size: 20px;
+                font-weight: bold;
+                color: #dfb15b;
+                letter-spacing: 1px;
+                text-transform: uppercase;
+            }
+
+            .subtitle {
+                font-size: 12px;
+                color: #8888aa;
+                margin-top: 2px;
+            }
+
+            /*-----------------------NEW CAMPAIGN FORM--------------------------*/
+            .new-campaign-bar {
+                padding: 14px 24px;
+                background: #161622;
+                border-bottom: 1px solid #2a2a3e;
+                display: flex;
+                gap: 10px;
+            }
+
+            input {
+                flex: 1;
+                background: #252538;
+                border: 1px solid #2a2a3e;
+                color: #fff;
+                padding: 8px 12px;
+                border-radius: 5px;
+                font-family: inherit;
+                font-size: 14px;
+                outline: none;
+            }
+
+            input:focus {
+                border-color: #dfb15b;
+            }
+
+            button {
+                background: #2b2b3d;
+                color: #e0e0e0;
+                border: 1px solid #44445c;
+                padding: 8px 14px;
+                border-radius: 5px;
+                cursor: pointer;
+                font-family: inherit;
+                font-size: 13px;
+                font-weight: bold;
+                transition: all 0.2s;
+            }
+
+            button:hover {
+                background: #3e3e57;
+                border-color: #dfb15b;
+                color: #fff;
+            }
+
+            .btn-create {
+                background: #1f4037;
+                border-color: #2e8b57;
+                color: #a8f0c0;
+            }
+
+            .btn-create:hover {
+                background: #285449;
+                color: #fff;
+            }
+
+            /*------------------------SAVES LIST---------------------------*/
+            .saves-container {
+                flex: 1;
+                overflow-y: auto;
+                padding: 18px 24px;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .save-slot {
+                background: #1c1c28;
+                border: 1px solid #333348;
+                border-left: 4px solid #dfb15b;
+                border-radius: 6px;
+                padding: 14px 18px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                transition: all 0.2s;
+            }
+
+            .save-slot:hover {
+                background: #232334;
+                border-color: #dfb15b;
+                box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+            }
+
+            .save-info {
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+                min-width: 0;
+            }
+
+            .save-name {
+                font-size: 17px;
+                font-weight: bold;
+                color: #ffd97d;
+            }
+
+            .save-meta {
+                font-size: 12px;
+                color: #9999b3;
+            }
+
+            .save-actions {
+                display: flex;
+                gap: 8px;
+                flex-shrink: 0;
+            }
+
+            /*------------------------------BUTTTONS--------------------------------------*/
+            .btn-load {
+                background: linear-gradient(135deg, #3a2b10 0%, #291e0a 100%);
+                border-color: #dfb15b;
+                color: #ffd97d;
+                padding: 8px 18px;
+            }
+
+            .btn-load:hover {
+                background: #543e17;
+                color: #fff;
+            }
+
+            .btn-delete {
+                background: #5a1e24;
+                border-color: #802830;
+                color: #ff9999;
+            }
+
+            .btn-delete:hover {
+                background: #7a2830;
+                color: #fff;
+            }
+
+            .empty-state {
+                text-align: center;
+                color: #777;
+                margin-top: 50px;
+                font-size: 14px;
+            }
+
         </style>
     </head>
 
     <body>
+        <div class="header">
+            <div>
+                <div class="title">Select a Campaign</div>
+                <div class="subtitle">Select a save slot or create a new one...</div>
+            </div>
+        </div>
+
+        <div class="new-campaign-bar">
+            <input type="text" id="input-campaign-name" placeholder="Name of the new campaign...">
+            <button class="btn-create" id="btn-create">+ New</button>
+        </div>
+
+        <div class="saves-container" id="saves-list"></div>
 
         <script>
-            
+            const { ipcRenderer } = require('electron');
+
+            const inputName = document.getElementById('input-campaign-name');
+            const btnCreate = document.getElementById('btn-create');
+            const savesList = document.getElementById('saves-list');
+
+            //saving the date of start of the campaign
+            function formatDate(iso) {
+                if(!iso) return 'Not even started!';
+
+                try {
+                    return new Date(iso).toLocaleString('en-EN', {
+                        day:'2-digit', month: '2-digit', year:'numeric'
+                    });
+                } catch {
+                    return iso;
+                }
+            }
+
+            function renderSaves(campaigns) {
+                savesList.innerHTML = '';
+
+                if(!campaigns || campaigns.lenght === 0) {
+                    savesList.innerHTML = `
+                        <div class="empty-state"> 
+                            No campaigns <br>
+                            Write a name and click <b>+ New</b> to start! 
+                        </div>`;
+                    
+                    return;
+                }
+
+                campaigns.forEach(c => {
+                    const card = document.createElement('div');
+                    card.className = 'save-slot';
+
+                    const sessionInfo = (c.savedSeason || c.savedSession)
+                        ? `• ${c.savedSeason || ''} ${c.savedSession || ''}`.trim()
+                        : '';
+
+                    card.innerHTML = `
+                        <div class="save-info">
+                            <div class="save-name">${c.name}</div>
+                            <div class="save-meta">Last save: ${formatDate(c.lastPlayed)}${sessionInfo}</div>
+                        </div>
+                        <div class="save-actions">
+                            <button class="btn-load">▶ Load</button>
+                            <button class="btn-delete" title="Delete save">🗑️</button>
+                        </div>`;
+
+                    card.querySelector('.btn-load').addEventListener('click', () => {
+                        ipcRenderer.send('load-campaign', c.id);
+                    });
+
+                    card.querySelector('.btn-delete').addEventListener('click', async () => {
+                        if(confirm(`Do you want to delete the campaign "${c.name}" ?`)) {
+                            const updated = await ipcRenderer.invoke('delete-campaign', c.id);
+                            renderSaves(updated);
+                        }
+                    });
+
+                    savesList.appendChild(card);
+                });
+            }
+
+            btnCreate.addEventListener('click', async () => {
+                const name = inputName.value.trim();
+                if(!name) return;
+                inputName.value = '';
+                const updated = await ipcRenderer.invoke('create-campaign', name);
+                renderSaves(updated);
+            });
+
+            inputName.addEventListener('keypress', (e) => {
+                if(e.key === 'Enter') btnCreate.click();
+            });
+
+            window.addEventListener('DOMContentLoaded', async () => {
+                const campaigns = await ipcRenderer.invoke('get-campaigns');
+                renderSaves(campaigns);
+            });
+
         </script>
     </body>
 </html>

@@ -10,6 +10,7 @@ const os = require('os'); //library to manage the operative system
 let layout = null;  //size of windows
 let isQuitting = false;
 
+let launcherWindow; // window to choose the campaign
 let mainWindow;     // main window with all features
 let notesWindow;    // window with DM's notes
 let manualsWindow;  // window with manuals directory
@@ -17,6 +18,8 @@ let playerWindow;   // window with the players' screen
 let playerControllerWindow; //window for the control of the players' screen
 let initiativeWindow;   //window to managing initiative
 let fileExplorerWindow;  //window to file explorer
+
+let activeCampaignId = null;
 
 let currentFilePath = null; // file word's path
 let currentDirectoryPath = null;    //manuals directory's path
@@ -41,9 +44,195 @@ let currentInitiativeData = {list: [], round: 1, activeIndex: 0, isVisible: fals
 let currentMusicFolderPath = null;  //music folder's path
 const AUDIO_EXTS = ['.mp3', '.wav', '.ogg', '.flac', '.m4a', '.aac'];   //music extensions
 
-const sessionFilePath = path.join(__dirname, 'session.json');
-const initiativeFilePath = path.join(__dirname, 'initiative.json');
-const favoritesFilePath = path.join(__dirname, 'favorites.json');
+const campaignsDir = path.join(__dirname, 'campaigns');
+const campaignsIndexPath = path.join(__dirname, 'campaigns.json');
+
+//---------------------------------------LAUNCHER WINDOW---------------------------------------------------
+
+function getSessionFilePath () {
+    return path.join(campaignsDir, activeCampaignId, 'session.json');
+}
+
+function getInitiativeFilePath () {
+    return path.join(campaignsDir, activeCampaignId, 'initiative.json');
+}
+
+function getFavoritesFilePath () {
+    return path.join(campaignsDir, activeCampaignId, 'favorites.json');
+}
+
+function ensureCampaignsSetup () {
+    if(!fs.existsSync(campaignsDir)) fs.mkdirSync(campaignsDir, { recursive: true });
+
+    //ensuring the existing files in a campaign dir
+    if(!fs.existsSync(campaignsIndexPath)) {
+        const legacySession = path.join(__dirname, 'session.json');
+        const legacyInit = path.join(__dirname, 'initiative.json');
+        const legacyFavs = path.join(__dirname, 'favorites.json');
+
+        if (fs.existsSync(legacySession) || fs.existsSync(legacyInit) || fs.existsSync(legacyFavs)) {
+            const defaultId = 'camp-default';
+            const targetDir = path.join(campaignsDir, defaultId);
+            fs.mkdirSync(targetDir, { recursive: true });
+
+            if (fs.existsSync(legacySession)) fs.copyFileSync(legacySession, path.join(targetDir, 'session.json'));
+            if (fs.existsSync(legacyInit)) fs.copyFileSync(legacyInit, path.join(targetDir, 'initiative.json'));
+            if (fs.existsSync(legacyFavs)) fs.copyFileSync(legacyFavs, path.join(targetDir, 'favorites.json'));
+
+            const initialList = [{
+                id: defaultId,
+                name: 'Main Campaign',
+                createAt: new Date().toISOString(),
+                lastPlayed: new Date().toISOString()
+            }];
+
+            fs.writeFileSync(campaignsIndexPath, JSON.stringify(initialList, null, 2), 'utf-8');
+        } else {
+            fs.writeFileSync(campaignsIndexPath, JSON.stringify([], null, 2), 'utf-8');
+        }
+    }
+}
+
+function loadCampaignsList() {
+    ensureCampaignsSetup();
+
+    try {
+        return JSON.parse(fs.readFileSync(campaignsIndexPath, 'utf-8'));
+    } catch {
+        return [];
+    }
+}
+
+function saveCampaignsList(list) {
+    fs.writeFileSync(campaignsIndexPath, JSON.stringify(list, null, 2), 'utf-8');
+}
+
+function createLauncherWindow() {
+    Menu.setApplicationMenu(null);
+    ensureCampaignsSetup();
+
+    launcherWindow = new BrowserWindow ({
+        width: 720,
+        height: 540,
+        center: true,
+        resizable: true,
+        title: 'GM CTRLPanels',
+        webPreferences: {
+            nodeIntegration: true,
+            contextIsolation: false
+        }
+    });
+
+    launcherWindow.loadFile('launcher.html');
+
+    launcherWindow.on('closed', () => {
+        launcherWindow = null;
+    });
+}
+
+function resetWorkspaceState() {
+    if (fileWatcher) {
+        fileWatcher.close();
+        fileWatcher = null;
+    }
+    currentFilePath = null;
+    currentDirectoryPath = null;
+    currentFilesFolderPath = null;
+    savedSeason = null;
+    savedSession = null;
+    currentBgImage = null;
+    currentFgImage = null;
+    isBlackoutActive = false;
+    currentMusicFolderPath = null;
+    currentInitiativeData = { list: [], round: 1, activeIndex: 0, isVisible: false };
+}
+
+//----------------------------------------------IPC LAUNCHER---------------------------------------
+
+ipcMain.handle('get-campaigns', () => {
+    return loadCampaignsList();
+});
+
+ipcMain.handle('create-campaign', (event, name) => {
+    const list = loadCampaignsList();
+    const id = 'camp_' + Date.now();
+    const dir = path.join(campaignsDir, id);
+    fs.mkdirSync(dir, { recursive: true });
+
+    list.unshift({
+        id,
+        name,
+        createAt: new Date().toISOString(),
+        lastPlayed: null
+    });
+    saveCampaignsList(list);
+    return list;
+});
+
+ipcMain.handle('delete-campaign', (event, id) => {
+    let list = loadCampaignsList();
+    list = list.filter(c => c.id !== id);
+    saveCampaignsList(list);
+
+    const dir = path.join(campaignsDir, id);
+    if(fs.existsSync(dir)) {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+    return list;
+});
+
+//loading chosen campaign
+ipcMain.on('load-campaign', (event, id) => {
+    //resetting the panel
+    activeCampaignId = id;
+    resetWorkspaceState();
+
+    //loading files and the date
+    const list = loadCampaignsList();
+    const camp = list.find(c => c.id === id);
+    if(camp) {
+        camp.lastPlayed = new Date().toISOString();
+        saveCampaignsList(list);
+    }
+
+    const initPath = getInitiativeFilePath();
+    if (fs.existsSync(initPath)) {
+        try {
+            currentInitiativeData = JSON.parse(fs.readFileSync(initPath, 'utf-8'));
+        } catch {}
+    }
+
+    createPanelWindow();
+
+    if(launcherWindow && !launcherWindow.isDestroyed()) {
+        launcherWindow.close();
+    }
+});
+
+//switching campaign
+ipcMain.on('switch-campaign', () => {
+    saveCurrentCampaignSession();
+
+    //resetting the panel
+    isQuitting = true;
+    [notesWindow, manualsWindow, initiativeWindow, fileExplorerWindow, playerControllerWindow, playerWindow, pdfViewerWindow, mainWindow].forEach(win => {
+        if (win && !win.isDestroyed()) win.close();
+    });
+    isQuitting = false;
+    activeCampaignId = null;
+
+    //creating a new panel
+    createLauncherWindow();
+});
+
+app.whenReady().then(createLauncherWindow); //making window when the app is ready
+
+app.on('window-all-closed', () => {
+    if (fileWatcher) fileWatcher.close();
+    if (process.platform !== 'darwin') {
+        app.quit();
+    }
+});
 
 //---------------------------------MANAGING SIZE OF WINDOWS-------------------------------------------
 //counting the perfect positions for windows
@@ -120,9 +309,9 @@ function getLayoutMetrics() {
     }
 }
 
-// ---------------------------------------- MAIN WINDOW -------------------------------------------------
+// ---------------------------------------- PANEL WINDOW -------------------------------------------------
 
-function createWindow() {
+function createPanelWindow() {
     layout = getLayoutMetrics();
     Menu.setApplicationMenu(null);  //removing default ber of electron
 
@@ -132,7 +321,7 @@ function createWindow() {
         width: layout.main.width,
         height: layout.main.height,
         resizable: true,
-        title: "DM-CTRLPanel",
+        title: "CTRLPanel",
         webPreferences: {
             nodeIntegration: true,
             contextIsolation: false
@@ -149,9 +338,9 @@ function createWindow() {
     });
 
     // realoading saved session
-    if (fs.existsSync(sessionFilePath)) {
+    if (fs.existsSync(getSessionFilePath())) {
         try {
-            const rawData = fs.readFileSync(sessionFilePath, 'utf-8');
+            const rawData = fs.readFileSync(getSessionFilePath(), 'utf-8');
             const data = JSON.parse(rawData);
 
             if(data.savedSeason) savedSeason = data.savedSeason;
@@ -169,7 +358,7 @@ function createWindow() {
                         y: layout.notes.y,
                         width: layout.notes.width,
                         height: layout.notes.height,
-                        title: "DM's Notes",
+                        title: "GM's Notes",
                         webPreferences: {
                             nodeIntegration: true,
                             contextIsolation: false
@@ -237,14 +426,37 @@ function createWindow() {
     }
 }
 
-app.whenReady().then(createWindow); //making window when the app is ready
+function saveCurrentCampaignSession() {
+    if(!activeCampaignId) return;
 
-app.on('window-all-closed', () => {
-    if (fileWatcher) fileWatcher.close();
-    if (process.platform !== 'darwin') {
-        app.quit();
+    const sessionData = {
+        wordFilePath: currentFilePath,
+        manualsFolderPath: currentDirectoryPath,
+        manualsDirectoryOpen: (manualsWindow && !manualsWindow.isDestroyed()),
+        notesWindowOpen: (notesWindow && !notesWindow.isDestroyed()),
+        fileExplorerWindowOpen: (fileExplorerWindow && !fileExplorerWindow.isDestroyed()),
+        savedSeason: savedSeason,
+        savedSession: savedSession,
+        bgImage: currentBgImage,
+        musicFolder: currentMusicFolderPath,
+        filesFolder: currentFilesFolderPath
+    };
+
+    try {
+        fs.writeFileSync(getSessionFilePath(), JSON.stringify(sessionData, null, 2), 'utf-8');
+
+        const list = loadCampaignsList();
+        const camp = list.find(c => c.id === activeCampaignId);
+        if(camp) {
+            camp.lastPlayed = new Date().toISOString();
+            camp.savedSession = savedSession;
+            camp.savedSeason = savedSeason;
+            saveCampaignsList(list);
+        }
+    } catch(err) {
+        console.error('ERROR: saved not found: ', err);
     }
-});
+}
 
 // ---------------------------------------- MANAGE WORD FILE -------------------------------------------------
 
@@ -658,11 +870,6 @@ ipcMain.on('resize-main-window', (event, contentHeight) => {
     mainWindow.setContentSize(currentWidth, targetHeight);
 })
 //-----------------------------------------MANAGING INITIATIVE---------------------------------------------------
-if (fs.existsSync(initiativeFilePath)) {
-    try {
-        currentInitiativeData = JSON.parse(fs.readFileSync(initiativeFilePath, 'utf-8'));
-    } catch (err) {}
-}
 
 function openInitiativeWindow() {
     layout = getLayoutMetrics();
@@ -706,7 +913,7 @@ ipcMain.on('save-initiative', (event, data) => {
     currentInitiativeData = data;
 
     try {
-        fs.writeFileSync(initiativeFilePath, JSON.stringify(currentInitiativeData, null, 2), 'utf-8');
+        fs.writeFileSync(getInitiativeFilePath(), JSON.stringify(currentInitiativeData, null, 2), 'utf-8');
     }catch(err) {}
 
     sendPlayerState();
@@ -864,10 +1071,10 @@ function openOrFocusFileExplorer() {
 
 //loading favorites paths
 function loadFavorites() {
-    if(!fs.existsSync(favoritesFilePath)) return [];
+    if(!fs.existsSync(getFavoritesFilePath())) return [];
 
     try {
-        return JSON.parse(fs.readFileSync(favoritesFilePath, 'utf-8'));
+        return JSON.parse(fs.readFileSync(getFavoritesFilePath(), 'utf-8'));
     } catch (err) {
         return [];
     }
@@ -999,7 +1206,7 @@ ipcMain.handle('toggle-favorites', (event, item) => {
     }
 
     try{
-        fs.writeFileSync(favoritesFilePath, JSON.stringify(favs, null, 2), 'utf-8');
+        fs.writeFileSync(getFavoritesFilePath(), JSON.stringify(favs, null, 2), 'utf-8');
     } catch (err) {
         console.error("ERROR: saved favorites not found: ", err);
     }
@@ -1023,27 +1230,7 @@ ipcMain.handle('get-dragging-file', () => {
 function saveAndQuit() {
     if(isQuitting) return;
     isQuitting = true;
-
-    const sessionData = {
-        wordFilePath: currentFilePath,
-        manualsFolderPath: currentDirectoryPath,
-        manualsDirectoryOpen: (manualsWindow && !manualsWindow.isDestroyed()),
-        notesWindowOpen: (notesWindow && !notesWindow.isDestroyed()),
-        fileExplorerWindowOpen: (fileExplorerWindow && !fileExplorerWindow.isDestroyed()),
-        savedSeason: savedSeason,
-        savedSession: savedSession,
-        bgImage: currentBgImage,
-        musicFolder: currentMusicFolderPath,
-        filesFolder: currentFilesFolderPath
-    };
-
-    try {
-        fs.writeFileSync(sessionFilePath, JSON.stringify(sessionData, null, 2), 'utf-8');
-        console.log("Session saved correctly.");
-    } catch (err) {
-        console.error("ERROR: saved not found: ", err);
-    }
-
+    saveCurrentCampaignSession();
     if (fileWatcher) fileWatcher.close();
     app.quit();
 }

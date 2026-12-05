@@ -351,6 +351,7 @@
 
     <!-- MAIN BUTTONS BAR -->
     <div class="top-bar">
+        <button id="btn-campaigns" title="Return to main menu">Home</button>
         <button id="btn-word">Notes</button>
         <button id="btn-manuals">Manuals</button>
         <button id="btn-file-explorer">Files</button>
@@ -422,6 +423,7 @@
         const ipcRenderer = electron.ipcRenderer;
         const webUtils = electron.webUtils;
 
+        const btnCampaigns = document.getElementById('btn-campaigns');
         const btnWord = document.getElementById('btn-word');
         const btnManuals = document.getElementById('btn-manuals');
         const btnFileExplorer = document.getElementById('btn-file-explorer');
@@ -447,6 +449,11 @@
                 ipcRenderer.send('resize-main-window', targetHeight);
             });
         }
+
+        //returning to the main menu
+        btnCampaigns.addEventListener('click', () => {
+            ipcRenderer.send('switch-campaigns');
+        });
 
         // Opening selector for Word file
         btnWord.addEventListener('click', () => {
@@ -592,7 +599,7 @@
             if(isNaN(sec)) return '00:00';
             const m = Math.floor(sec/60);
             const s = Math.floor(sec % 60);
-            return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0': ''}:${s}`;
+            return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0': ''}${s}`;
         }
 
         function playSong(idx) {
