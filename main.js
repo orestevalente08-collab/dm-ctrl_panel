@@ -147,6 +147,38 @@ function resetWorkspaceState() {
     currentInitiativeData = { list: [], round: 1, activeIndex: 0, isVisible: false };
 }
 
+function saveCurrentCampaignSession() {
+    if(!activeCampaignId) return;
+
+    const sessionData = {
+        wordFilePath: currentFilePath,
+        manualsFolderPath: currentDirectoryPath,
+        manualsDirectoryOpen: (manualsWindow && !manualsWindow.isDestroyed()),
+        notesWindowOpen: (notesWindow && !notesWindow.isDestroyed()),
+        fileExplorerWindowOpen: (fileExplorerWindow && !fileExplorerWindow.isDestroyed()),
+        savedSeason: savedSeason,
+        savedSession: savedSession,
+        bgImage: currentBgImage,
+        musicFolder: currentMusicFolderPath,
+        filesFolder: currentFilesFolderPath
+    };
+
+    try {
+        fs.writeFileSync(getSessionFilePath(), JSON.stringify(sessionData, null, 2), 'utf-8');
+
+        const list = loadCampaignsList();
+        const camp = list.find(c => c.id === activeCampaignId);
+        if(camp) {
+            camp.lastPlayed = new Date().toISOString();
+            camp.savedSession = savedSession;
+            camp.savedSeason = savedSeason;
+            saveCampaignsList(list);
+        }
+    } catch(err) {
+        console.error('ERROR: saved not found: ', err);
+    }
+}
+
 //----------------------------------------------IPC LAUNCHER---------------------------------------
 
 ipcMain.handle('get-campaigns', () => {
@@ -423,38 +455,6 @@ function createPanelWindow() {
         } catch (err) {
             console.error("ERROR: not reloaded session: ", err);
         }
-    }
-}
-
-function saveCurrentCampaignSession() {
-    if(!activeCampaignId) return;
-
-    const sessionData = {
-        wordFilePath: currentFilePath,
-        manualsFolderPath: currentDirectoryPath,
-        manualsDirectoryOpen: (manualsWindow && !manualsWindow.isDestroyed()),
-        notesWindowOpen: (notesWindow && !notesWindow.isDestroyed()),
-        fileExplorerWindowOpen: (fileExplorerWindow && !fileExplorerWindow.isDestroyed()),
-        savedSeason: savedSeason,
-        savedSession: savedSession,
-        bgImage: currentBgImage,
-        musicFolder: currentMusicFolderPath,
-        filesFolder: currentFilesFolderPath
-    };
-
-    try {
-        fs.writeFileSync(getSessionFilePath(), JSON.stringify(sessionData, null, 2), 'utf-8');
-
-        const list = loadCampaignsList();
-        const camp = list.find(c => c.id === activeCampaignId);
-        if(camp) {
-            camp.lastPlayed = new Date().toISOString();
-            camp.savedSession = savedSession;
-            camp.savedSeason = savedSeason;
-            saveCampaignsList(list);
-        }
-    } catch(err) {
-        console.error('ERROR: saved not found: ', err);
     }
 }
 
