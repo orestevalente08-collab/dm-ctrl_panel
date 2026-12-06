@@ -188,6 +188,84 @@
                 font-size: 14px;
             }
 
+            /*--------------------------------CONTEXT MENU-------------------------------------------*/
+            .context-menu {
+                display: none;
+                background: #2a2a3e;
+                color: #fff;
+                border-radius: 4px;
+                border: 1px solid #dfb15b;
+                padding: 5px 0;
+                min-width: 0;
+                position: fixed;
+                margin: 0;
+                z-index: 1000;
+                font-size: 12px;
+            }
+
+            .context-menu li {
+                padding: 8px 16px;
+                cursor: pointer;
+            }
+
+            .context-menu li:hover {
+                background-color: #8888aa;
+            }
+
+            /*----------------------------------------MODAL----------------------------------------------------*/
+            .modal-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.65);
+                align-items: center;
+                justify-content: center;
+                z-index: 2000;
+            }
+
+            .modal-overlay.open {
+                display: flex;
+            }
+
+            .modal {
+                display: flex;
+                background: #1c1c28;
+                border: 1px solid #dfb15b;
+                border-radius: 8px;
+                padding: 20px 24px;
+                width: 360px;
+                max-width: 90vw;
+                flex-direction: column;
+                gap: 8px;
+                box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
+            }
+
+            .modal h2{
+                font-size: 16px;
+                color: #dfb15b;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                margin-bottom: 6px;
+            }
+
+            .modal label {
+                font-size: 12px;
+                color: #9999b3;
+                margin-top: 6px;
+            }
+
+            .modal input {
+                flex: none;
+                width: 100%;
+            }
+
+            .modal-actions {
+                display: flex;
+                justify-content: flex-end;
+                gap: 8px;
+                margin-top: 14px;
+            }
+
         </style>
     </head>
 
@@ -201,17 +279,63 @@
 
         <div class="new-campaign-bar">
             <input type="text" id="input-campaign-name" placeholder="Name of the new campaign...">
+            <input type="text" id="input-campaign-master" placeholder="Name of the GM">
             <button class="btn-create" id="btn-create">+ New</button>
         </div>
 
         <div class="saves-container" id="saves-list"></div>
 
+        <!--CONTEXT MENU-->
+        <ul class="context-menu" id="save-menu">
+            <li data-action="modify">Modify</li>
+            <li data-action="delete">Delete</li>
+        </ul>
+
+        <!--EDIT MODAL-->
+        <div class="modal-overlay" id="edit-modal">
+            <div class="modal">
+                <h2>Modify Campaign Details</h2>
+
+                <label for="edit-name">Campaign name</label>
+                <input type="text" id="edit-name">
+
+                <label for="edit-master">Master name</label>
+                <input type="text" id="edit-master">
+
+                <div class="modal-actions">
+                    <button id="edit-cancel">Cancel</button>
+                    <button class="btn-create" id="edit-save">Save</button>
+                </div>
+            </div>
+
+        </div>
+
         <script>
             const { ipcRenderer } = require('electron');
 
             const inputName = document.getElementById('input-campaign-name');
+            const inputMaster = document.getElementById('input-campaign-master');
+
             const btnCreate = document.getElementById('btn-create');
             const savesList = document.getElementById('saves-list');
+            const saveMenu = document.getElementById('save-menu');
+
+            const editModal = document.getElementById('edit-modal');
+            const editName = document.getElementById('edit-name');
+            const editMaster = document.getElementById('edit-master');
+            const editSave = document.getElementById('edit-save');
+            const editCancel = document.getElementById('edit-cancel');
+
+            let menuCampaign = null;
+            let editingCampaign = null;
+
+            function escapeHtml(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
 
             //saving the date of start of the campaign
             function formatDate(iso) {
@@ -226,10 +350,51 @@
                 }
             }
 
+            //-----------------------------------ACTIONS---------------------------------------------------------
+            async function deleteCampaign(c) {
+                if(confirm(`Do you want to delete the campaign "${c.name}" ?`)) {
+                    const updated = await ipcRenderer.invoke('delete-campaign', c.id);
+                    renderSaves(updated);
+                }
+            }
+
+            function openEditModal(c) {
+                editingCampaign = c;
+                editName.value = c.name || '';
+                editMaster.value = c.master || '';
+                editModal.classList.add('open');
+                editName.focus();
+                editName.select();
+            }
+
+            function closeEditModal() {
+                editModal.classList.remove('open');
+                editingCampaign = null;
+            }
+
+            async function saveEdit() {
+                if(!editingCampaign) return;
+
+                const name = editName.value.trim();
+                const master = editMaster.value.trim();
+                if(!name) {
+                    editName.focus();
+                    return;
+                }
+
+                const updated = await ipcRenderer.invoke('update-campaign', {
+                    id: editingCampaign.id,
+                    name,
+                    master
+                });
+                closeEditModal();
+                renderSaves(updated);
+            }
+
             function renderSaves(campaigns) {
                 savesList.innerHTML = '';
 
-                if(!campaigns || campaigns.lenght === 0) {
+                if(!campaigns || campaigns.length === 0) {
                     savesList.innerHTML = `
                         <div class="empty-state"> 
                             No campaigns <br>
@@ -247,10 +412,12 @@
                         ? `• ${c.savedSeason || ''} ${c.savedSession || ''}`.trim()
                         : '';
 
+                    const masterInfo = c.master ? `Master: ${escapeHtml(c.master)}` : '';
+
                     card.innerHTML = `
                         <div class="save-info">
-                            <div class="save-name">${c.name}</div>
-                            <div class="save-meta">Last save: ${formatDate(c.lastPlayed)}${sessionInfo}</div>
+                            <div class="save-name">${escapeHtml(c.name)}</div>
+                            <div class="save-meta">${masterInfo} •Last save: ${formatDate(c.lastPlayed)} ${escapeHtml(sessionInfo)}</div>
                         </div>
                         <div class="save-actions">
                             <button class="btn-load">▶ Load</button>
@@ -262,10 +429,41 @@
                     });
 
                     card.querySelector('.btn-delete').addEventListener('click', async () => {
-                        if(confirm(`Do you want to delete the campaign "${c.name}" ?`)) {
-                            const updated = await ipcRenderer.invoke('delete-campaign', c.id);
-                            renderSaves(updated);
+                        deleteCampaign(c);
+                    });
+
+                    card.addEventListener('dblclick', () => {
+                        ipcRenderer.send('load-campaign', c.id);
+                    });
+
+                    //---------------------------------------CONTEXT MENU----------------------------------------------------
+                    card.addEventListener('contextmenu', (e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+
+                        menuCampaign = c;
+
+                        saveMenu.style.display = 'block';
+
+                        const offset = 5;
+                        let posX = e.clientX + offset;
+                        let posY = e.clientY + offset;
+
+                        const menuWidth = saveMenu.offsetWidth;
+                        const menuHeight = saveMenu.offsetHeight;
+                        const windowWidth = window.innerWidth;
+                        const windowHeight = window.innerHeight;
+
+                        if(posX + menuWidth > windowWidth) {
+                            posX = e.clientX - menuWidth - offset;
                         }
+
+                        if(posY + menuHeight > windowHeight) {
+                            posY = e.clientY - menuHeight - offset;
+                        }
+
+                        saveMenu.style.left = `${posX}px`;
+                        saveMenu.style.top = `${posY}px`;
                     });
 
                     savesList.appendChild(card);
@@ -274,14 +472,64 @@
 
             btnCreate.addEventListener('click', async () => {
                 const name = inputName.value.trim();
+                const master = inputMaster.value.trim();
+
                 if(!name) return;
                 inputName.value = '';
-                const updated = await ipcRenderer.invoke('create-campaign', name);
+                inputMaster.value = '';
+                const updated = await ipcRenderer.invoke('create-campaign', {name, master});
                 renderSaves(updated);
             });
 
-            inputName.addEventListener('keypress', (e) => {
-                if(e.key === 'Enter') btnCreate.click();
+            [inputName, inputMaster].forEach(input => {
+                input.addEventListener('keypress', (e) => {
+                    if(e.key === 'Enter') {
+                        btnCreate.click();
+                    }
+                });
+            });
+
+            //------------------------------------CONTEXT MENU ACTIONS----------------------------------------------------------
+
+            saveMenu.addEventListener('click', (e) => {
+                const action = e.target.dataset.action;
+                const campaign = menuCampaign;
+                if(!action || !campaign) return;
+
+                if(action === 'modify') openEditModal(campaign);
+                if(action === 'delete') deleteCampaign(campaign);
+            });
+
+            //closing context menu
+            function closeMenu() {
+                saveMenu.style.display = 'none';
+            }
+
+            document.addEventListener('click', closeMenu);
+            document.addEventListener('contextmenu', closeMenu);
+
+            window.addEventListener('blur', closeMenu);
+            savesList.addEventListener('scroll', closeMenu);
+
+            //--------------------------------------EDIT MODAL-----------------------------------------------------------
+            editSave.addEventListener('click', saveEdit);
+            editCancel.addEventListener('click', closeEditModal);
+
+            editModal.addEventListener('click', (e) => {
+                if(e.target === editModal) closeEditModal();
+            });
+
+            [editName, editMaster].forEach(input => {
+                input.addEventListener('keydown', (e) => {
+                    if(e.key === 'Enter') saveEdit();
+                });
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if(e.key === 'Escape') {
+                    closeMenu();
+                    closeEditModal();
+                }
             });
 
             window.addEventListener('DOMContentLoaded', async () => {

@@ -185,7 +185,11 @@ ipcMain.handle('get-campaigns', () => {
     return loadCampaignsList();
 });
 
-ipcMain.handle('create-campaign', (event, name) => {
+ipcMain.handle('create-campaign', (event, data) => {
+    const { name, master } = (typeof data === 'string')
+        ? { name: data, master: ''}
+        : data;
+
     const list = loadCampaignsList();
     const id = 'camp_' + Date.now();
     const dir = path.join(campaignsDir, id);
@@ -194,10 +198,22 @@ ipcMain.handle('create-campaign', (event, name) => {
     list.unshift({
         id,
         name,
+        master: master || '',
         createAt: new Date().toISOString(),
         lastPlayed: null
     });
     saveCampaignsList(list);
+    return list;
+});
+
+ipcMain.handle('update-campaign', (event, {id, name, master }) => {
+    const list = loadCampaignsList();
+    const camp = list.find(c => c.id === id);
+    if(camp) {
+        camp.name = name;
+        camp.master = master;
+        saveCampaignsList(list);
+    }
     return list;
 });
 
