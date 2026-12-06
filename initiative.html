@@ -415,8 +415,9 @@
 
         <!--adding creatures-->
         <div class="add-form">
-            <input type="text" id="input-name" placeholder="Name PC or creature...">
+            <input type="text" id="input-name" placeholder="Name">
             <input type="number" id="input-init" placeholder="Initiative">
+            <input type="number" id="input-hp" placeholder="HP">
             <select id="select-type">
                 <option value="pc">Hero (PC)</option>
                 <option value="monster">Enemy</option>
@@ -473,6 +474,7 @@
 
             const inputName = document.getElementById('input-name');
             const inputInit = document.getElementById('input-init');
+            const inputHp = document.getElementById('input-hp');
             const selectType = document.getElementById('select-type');
             const btnAdd = document.getElementById('btn-add');
 
@@ -587,6 +589,7 @@
                 combatants.forEach((c, index) => {
                     const card = document.createElement('div');
                     card.className = `combat-card ${c.type} ${c.active ? 'active' : ''}`;
+                    let hpHtml = '';
 
                     const condBadgeHtml = c.conditions.length > 0
                         ? `<div class="combat-conditions">
@@ -597,6 +600,27 @@
                                 `).join('')}
                             </div>`
                         : '';
+
+                    if (c.type === 'monster') {
+                        if (c.hp !== null && c.hp !== undefined) {
+                            const isLow = c.maxHp > 0 && c.hp <= c.maxHp * 0.3;
+                            hpHtml = `
+                                <div class="monster-hp-row">
+                                    <span class="hp-label">${c.hp <= 0 ? '💀' : '❤️'}</span>
+                                    <button class="btn-hp-step dmg" data-step="-5">-5</button>
+                                    <button class="btn-hp-step dmg" data-step="-1">-1</button>
+                                    <input type="number" class="hp-input ${isLow ? 'low' : ''}" value="${c.hp}">
+                                    <button class="btn-hp-step heal" data-step="1">+1</button>
+                                    <button class="btn-hp-step heal" data-step="5">+5</button>
+                                    <span style="color:#888;">/ ${c.maxHp}</span>
+                                </div>`;
+                        } else {
+                            hpHtml = `
+                                <div class="monster-hp-row">
+                                    <button class="btn-add-hp-late">+ HP</button>
+                                </div>`;
+                        }
+                    }
 
                     card.innerHTML = `
                         <div class="combat-info">
@@ -616,6 +640,7 @@
                             </button>
                             <button class="btn-delete" title="Remove" data-index="${index}">✕</button>
                         </div>
+                        ${hpHtml}
                         ${condBadgeHtml}
                     `;
 
@@ -663,6 +688,42 @@
                         saveAndSync();
                     });
 
+                    // managing hp for enemies
+                    if (c.type === 'monster') {
+                        const hpInput = card.querySelector('.hp-input');
+                        if (hpInput) {
+                            hpInput.addEventListener('click', (e) => e.stopPropagation());
+                            hpInput.addEventListener('change', (e) => {
+                                e.stopPropagation();
+                                const val = parseInt(hpInput.value);
+                                combatants[index].hp = isNaN(val) ? 0 : Math.max(0, val);
+                                renderList();
+                                saveAndSync();
+                            });
+
+                            card.querySelectorAll('.btn-hp-step').forEach(btn => {
+                                btn.addEventListener('click', (e) => {
+                                    e.stopPropagation();
+                                    const step = parseInt(btn.getAttribute('data-step'));
+                                    combatants[index].hp = Math.max(0, (combatants[index].hp || 0) + step);
+                                    renderList();
+                                    saveAndSync();
+                                });
+                            });
+                        }
+
+                        const btnAddHpLate = card.querySelector('.btn-add-hp-late');
+                        if (btnAddHpLate) {
+                            btnAddHpLate.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                combatants[index].hp = 10;
+                                combatants[index].maxHp = 10;
+                                renderList();
+                                saveAndSync();
+                            });
+                        }
+                    }
+
                     combatList.appendChild(card);
                 });
             }
@@ -680,16 +741,22 @@
                     init = Math.floor(Math.random()*20) + 1;
                 }
 
+                const rawHp = parseInt(inputHp.value);
+                const hasHp = (type === 'monster' && !isNaN(rawHp));
+
                 combatants.push({
                     name,
                     init,
                     type,
+                    hp: hasHp ? rawHp : null,
+                    maxHp: hasHp ? rawHp : null,
                     active: false,
                     conditions: [],
                     hidden:false
                 });
 
                 inputName.value = '';
+                inputHp.value = '';
                 inputInit.value = '';
 
                 sortCombatants();
@@ -708,6 +775,11 @@
                 if(e.key === 'Enter') {
                     btnAdd.click();
                 }
+            });
+
+            selectType.addEventListener('change', () => {
+                inputHp.style.display = selectType.value === 'monster' ? 'block' : 'none';
+                if(selectType !== 'monster') inputHp.value = '';
             });
 
             btnCloseCondModal.addEventListener('click', () => {
