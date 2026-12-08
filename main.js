@@ -35,7 +35,7 @@ let pendingPdfToLoad = null;    // PDF to load
 let currentlyDraggingFile = null;
 
 let currentBgImage = null;  //background image for second screen
-let currentFgImage = null;  //added element in second screen
+let currentFgImage = [];  //added element in second screen
 let isBlackoutActive = false;  //if there's the blackout window
 let currentViewTransform = { normX: 0, normY: 0, scale: 1}; //position and zoom for second screen
 
@@ -830,7 +830,16 @@ ipcMain.on('toggle-blackout', (event, active) => {
 
 //adding a new window in players' screen
 ipcMain.on('set-player-foreground', (event, filePath) => {
-    currentFgImage = filePath;
+    const count = currentFgImage.length;
+    const offset = count === 0 ? 0 : ((count%4)-1.5) * 0.08;
+
+    currentFgImage.push({
+        id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        path: filePath,
+        normX: offset,
+        normY: count === 0 ? 0 : ((count%3) - 1) *0.05,
+        scale: count === 0 ? 1 : 0.75
+    });
 
     //if the window si not opened, open it
     if(!playerWindow || playerWindow.isDestroyed()) {
@@ -839,14 +848,43 @@ ipcMain.on('set-player-foreground', (event, filePath) => {
     sendPlayerState();
 });
 
-//removing the last window
-ipcMain.on('clear-player-foreground', () => {
-    currentFgImage = null;
-    currentViewTransform = { normX: 0, normY: 0, scale: 1};
-    sendPlayerState();
-    if(playerWindow && !playerWindow.isDestroyed()) {
-        playerWindow.webContents.send('apply-player-transform', currentViewTransform);
+//updating transforms to single images
+ipcMain.on('update-fg-image-transform', (event, {id, normX, normY, scale}) => {
+    const img = currentFgImage.find(i => i.id === id);
+    if (img) {
+        img.normX = normX;
+        img.normY = normY;
+        img.scale = scale;
+
+        if(playerWindow && !playerWindow.isDestroyed()) {
+            playerWindow.webContents.send('apply-fg-transforms', currentFgImage);
+        }
+        if(mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('apply-fg-tranforms', currentFgImage);
+        }
     }
+});
+
+//put in front of other images the clicked one
+ipcMain.on('bring-fg-to-front', (event, id) => {
+    const idx = currentFgImage.findIndex(i => i.id === id);
+    if(idx >= 0 && idx < currentFgImage.length - 1) {
+        const [item] = currentFgImage.splice(idx, 1);
+        currentFgImage.push(item);
+        sendPlayerState();
+    } 
+});
+
+//removing one image
+ipcMain.on('remove_player_fg_image', (event, id) => {
+    currentFgImage = currentFgImage.filter(img => img.id !== id);
+    sendPlayerState();
+});
+
+//removing all images
+ipcMain.on('clear-player-foreground', () => {
+    currentFgImage = [];
+    sendPlayerState();
 });
 
 //choosing a new background for second screen

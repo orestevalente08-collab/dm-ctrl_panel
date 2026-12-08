@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="eng">
+<html lang="en">
     <head>
         <meta charset="UTF-8">
         <title>Players' Screen - GM Vision</title>
@@ -315,6 +315,68 @@
                 color: #e0e0e0;
             }
 
+            /*--------------------------------------FG IMAGES-----------------------------------------------------------*/
+            .vp-fg-container {
+                position: absolute;
+                inset: 0;
+                z-index: 10;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                pointer-events: none;
+            }
+
+            .vp-fg-item {
+                position: absolute;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                max-width: 80%;
+                max-height: 80%;
+                pointer-events: auto;
+                cursor: grab;
+                transform-origin: center center;
+            }
+
+            .vp-fg-item:active {
+                cursor: grabbing;
+            }
+
+            .vp-fg-item img {
+                max-width: 100%;
+                max-height: 430px;
+                object-fit: contain;
+                border-radius: 4px;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.9);
+                border: 1px solid rgba(223, 177, 91, 0.5);
+                pointer-events: none;
+            }
+
+            .vp-fg-item:hover img {
+                border-color: #dfb15b;
+            }
+
+            .btn-remove-single-fg {
+                position: absolute;
+                top: 6px;
+                right: 6px;
+                width: 22px;
+                padding: 0;
+                border-radius: 50%;
+                background: rgba(180, 40, 40, 0.9);
+                color: #fff;
+                border: 1px solid #ff9999;
+                font-size: 11px;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                z-index: 20;
+            }
+
+            .vp-fg-item:hover .btn-remove-single-fg {
+                display: flex;
+            }
+
         </style>
 
     </head>
@@ -340,7 +402,7 @@
                 <div class="viewport-default" id="vp-default">
                     <div>Players' Screen connected</div>
                 </div>
-                <img class="viewport-fg" id="vp-fg" alt="Foreground">
+                <div class="vp-fg-container" id="vp-fg-container"></div>
                 <video class="viewport-video" id="vp-video" autoplay muted></video>
                 <div class="viewport-blackout" id="vp-blackout">Hidden Player Screen</div>
                 <div class="drop-hint">Drag and drop any image here</div>
@@ -364,10 +426,18 @@
 
             const vpDefault = document.getElementById('vp-default');
             const vpBg = document.getElementById('vp-bg');
-            const vpFg = document.getElementById('vp-fg');
             const vpVideo = document.getElementById('vp-video');
             const vpBlackout = document.getElementById('vp-blackout');
             const viewport = document.getElementById('viewport');
+
+            //foreground images
+            const vpFgContainer = document.getElementById('vp-fg-container');
+            let fgImagesState = [];
+            let draggingItem = null;
+            let dragStartX = 0;
+            let dragStartY = 0;
+            let origNormX = 0;
+            let origNormY = 0;
 
             const btnChangeBg = document.getElementById('btn-change-bg');
             const btnShare = document.getElementById('btn-share');
@@ -468,46 +538,108 @@
                 ipcRenderer.send('toggle-blackout', isBlackout);
             });
 
-            //---------------------------------------DRAG AND DROP---------------------------------------------------------
-            window.addEventListener('dragover', e => e.preventDefault(), false);
-            window.addEventListener('drop', e => e.preventDefault(), false);
+            //---------------------------------------MANAGING FG IMAGES---------------------------------------------------------
+            function renderControllerFgImages() {
+                const activeIds = new Set(fgImagesState.map(i => i.id));
+                Array.from(vpFgContainer.children).forEach(el => {
+                    if(!activeIds.has(el.dataset.id)) el.remove();
+                });
 
-            viewport.addEventListener('dragover', e => {
-                e.preventDefault();
-                e.stopPropagation();
-                e.dataTransfer.dropEffect = 'copy';
-                viewport.classList.add('dragover');
-            });
+                const rect = viewport.getBoundingClientRect();
 
-            viewport.addEventListener('dragleave', e => {
-                e.preventDefault();
-                e.stopPropagation();
-                viewport.classList.remove('dragover');
-            });
+                fgImagesState.forEach((imgData, idx) => {
+                    let wrapper = vpFgContainer.querySelector(`.vp-fg-item[data-id="${imgData.id}"]`);
+                    if(!wrapper) {
+                        wrapper = document.createElement('div');
+                        wrapper.className = 'vp-fg-item';
+                        wrapper.dataset.id = imgData.id;
+                        wrapper.innerHTML = `
+                            <img src="file:///${imgData.path.replace(/\\/g, '/')}" draggable="false">
+                            <button class="btn-remove-single-fg" title="Rimuovi questa immagine">✕</button>`;
 
-            viewport.addEventListener('drop', async e => {
-                let filePath = null;
+                        //removing sigle image
+                        wrapper.querySelector('.btn-remove-single-fg').addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            ipcRenderer.send('remove-player-fg-image', imgData.id);
+                        });
 
-                e.preventDefault();
-                e.stopPropagation();
-                viewport.classList.remove('dragover');
+                        //dragging single image
+                        wrapper.addEventListener('mousedown', (e) => {
+                            if(e.button !== 0 || e.target.closest('.btn-remove-single-fg')) return;
+                            e.stopPropagation();
+                            const current = fgImagesState.find(i => i.id === imgData.id);
+                            if(!current) return;
 
+                            draggingItem = current;
+                            dragStartX = e.clientX;
+                            dragStartY = e.clientY;
+                            origNormX = current.normX;
+                            origNormY = current.normY;
+                            ipcRenderer.send('bring-fg-tofront', imgData.id);
+                        });
 
-                if(e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                    const file = e.dataTransfer.files[0];
-                    filePath = (webUtils && webUtils.getPathForFile) ? webUtils.getPathForFile(file) : file.path;
-                } else {
-                    filePath = e.dataTransfer.getData('text/plain') || await ipcRenderer.invoke('get-dragging-file');
+                        //zoom of single image
+                        wrapper.addEventListener('wheel', (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            const current = fgImagesState.find(i => i.id === imgData.id);
+                            if(!current) return;
+
+                            const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
+                            current.scale = Math.min(Math.max(current.scale * zoomFactor, 0.2), 5);
+                            wrapper.style.transform = `translate(${current.normX * rect.width}px, ${current.normY * rect.height}px) scale(${current.scale})`;
+
+                            ipcRenderer.send('update-fg-image-transform', {
+                                id: current.id,
+                                normX: current.normX,
+                                normY: current.normY,
+                                scale: current.scale
+                            });
+                        }, {passive: false});
+
+                        vpFgContainer.appendChild(wrapper);
+                    }
+
+                    wrapper.style.zIndex = 10 + idx;
+                    wrapper.style.transform = `translate(${imgData.normX * rect.width}px, ${imgData.normY * rect.height}px) scale(${imgData.scale})`;
+                });
+            }
+
+            window.addEventListener('mousemove', (e) => {
+                if(!draggingItem) return;
+                const rect = viewport.getBoundingClientRect();
+                if(rect.width === 0 || rect.height === 0) return;
+
+                draggingItem.normX = origNormX + (e.clientX - dragStartX) / rect.width;
+                draggingItem.normY = origNormY + (e.clientY - dragStartY) / rect.height;
+
+                const wrapper = vpFgContainer.querySelector(`.vp-fg-item[data-id="${draggingItem.id}"]`);
+                if(wrapper) {
+                    wrapper.style.transform = `translate(${draggingItem.normX * rect.width}px, ${draggingItem.normY * rect.height}px) scale(${draggingItem.scale})`;
                 }
 
-                if (filePath) {
-                    if (filePath.startsWith('file:///')) {
-                        filePath = decodeURIComponent(filePath.replace('file:///', '')).replace(/\//g, '\\');
-                    }
-                    if (/\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(filePath)) {
-                        ipcRenderer.send('set-player-foreground', filePath);
-                    }
-                }
+                ipcRenderer.send('update-fg-image-transform', {
+                    id: draggingItem.id,
+                    normX: draggingItem.normX,
+                    normY: draggingItem.normY,
+                    scale: draggingItem.scale
+                });
+            });
+
+            window.addEventListener('mouseup', () => {
+                draggingItem = null;
+            });
+
+            btnResetView.addEventListener('click', () => {
+                fgImagesState.forEach((img, idx) => {
+                    img.normX = 0;
+                    img.normY = 0;
+                    img.scale = 1;
+                    ipcRenderer.send('update-fg-image-transform', {
+                        id: img.id, normX: 0, normY: 0, scale: 1
+                    });
+                });
+                renderControllerFgImages();
             });
 
             //--------------------------------------SHARING WINDOW-----------------------------------------------------
@@ -579,7 +711,11 @@
             });
 
             //syncronizing in real time the players' screen
-            ipcRenderer.on('sync-preview', (event, { bgPath, fgPath, blackout }) => {
+            ipcRenderer.on('sync-preview', (event, { bgPath, fgImages, blackout }) => {
+                fgImagesState = fgImages || [];
+                const hasFg = fgImagesState.length > 0;
+                renderControllerFgImages();
+
                 //background
                 if (bgPath) {
                     const formatted = bgPath.replace(/\\/g, '/');
@@ -588,18 +724,12 @@
                     vpDefault.style.display = 'none';
                 } else {
                     vpBg.style.display = 'none';
-                    if(!fgPath) vpDefault.style.display = 'flex';
+                    if(!hasFg) vpDefault.style.display = 'flex';
                 }
 
                 //foreground image
-                if(fgPath) {
-                    const formatted = fgPath.replace(/\\/g, '/');
-                    vpFg.src = `file:///${formatted}`;
-                    vpFg.style.display = 'block';
+                if(hasFg) {
                     vpDefault.style.display = 'none';
-                } else {
-                    vpFg.style.display = 'none';
-                    if (!bgPath) vpDefault.style.display = 'flex';
                 }
 
                 //managing blackout window

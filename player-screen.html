@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="eng">
+<html lang="en">
     <head>
         <meta charset="UTF-8">
         <title>Players' Screen</title>
@@ -104,6 +104,27 @@
                 display: none;
             }
 
+            .fg-layer-container {
+                position: absolute;
+                inset: 0;
+                z-index: 10;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                pointer-events: none;
+                overflow: hidden;
+            }
+
+            .foreground-item {
+                position: absolute;
+                max-width: 80vw;
+                max-height: 80vh;
+                border-radius: 8px;
+                box-shadow: 0 15px 50 px rgba(0,0,0,0.9), 0 0 0 2px rgba(223, 177, 91, 0.4);
+                transform-origin: center center;
+                object-fit: contain;
+            }
+
             /* --------------------INITIATIVE WINDOW-------------------------------*/
             .initiative-bar {
                 position: absolute;
@@ -201,10 +222,9 @@
         <div class="bg-default" id="bg-default">
             <div class="bg-default-text">Welcome, Players!</div>
         </div>
-
         <div class="bg-layer" id="bg-layer"></div>
 
-        <img class="foreground-layer" id="fg-image" alt="Player View">
+        <div class="fg-layer-container" id="fg-container"></div>
 
         <video id="shared-video" autoplay playsinLine></video>
 
@@ -222,7 +242,7 @@
 
             const bgLayer = document.getElementById('bg-layer');
             const bgDefault = document.getElementById('bg-default');
-            const fgImage = document.getElementById('fg-image');
+            const fgContainer = document.getElementById('fg-container');
             const sharedVideo = document.getElementById('shared-video');
             const blackoutLayer = document.getElementById('blackout-layer');
             const initiativeBar = document.getElementById('initiative-bar');
@@ -231,6 +251,34 @@
             const hintBar = document.getElementById('hint-bar');
 
             let currentStream = null;
+
+            function syncForegroundImages(fgImages = []) {
+                const activeIds = new Set(fgImages.map(i => i.id));
+
+                Array.from(fgContainer.children).forEach(el => {
+                    if(!activeIds.has(el.dataset.id)) el.remove();
+                });
+
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+
+                fgImages.forEach((imgData, idx) => {
+                    let el = fgContainer.querySelector(`img[data-id="${imgData.id}"]`);
+                    if(!el) {
+                        el = document.createElement('img');
+                        el.className = 'foreground-item';
+                        el.dataset.id = imgData.id;
+                        el.src = `file:///${imgData.path.replace(/\\/g, '/')}`;
+                        fgContainer.appendChild(el);
+                    }
+                    el.style.zIndex = 10 + idx;
+                    el.style.transform = `translate(${imgData.normX * w}px, ${imgData.normY * h}px) scale(${imgData.scale})`;
+                });
+            }
+
+            ipcRenderer.on('apply-fg-transforms', (event, fgImages) => {
+                syncForegroundImages(fgImages);
+            });
 
             setTimeout(() => { if (hintBar) hintBar.style.opacity = '0';}, 4000);
 
@@ -284,15 +332,7 @@
                     bgDefault.style.display = 'flex';
                 }
 
-                if (fgPath) {
-                    fgImage.src = `file:///${fgPath.replace(/\\/g, '/')}`;
-                    fgImage.classList.add('visible');
-                } else {
-                    fgImage.classList.remove('visible');
-                    setTimeout(() => {
-                        if(!fgImage.classList.contains('visible')) fgImage.src = '';
-                    }, 400);
-                }
+                syncForegroundImages(fgImages || []);
 
                 if(blackout !== undefined) {
                     blackoutLayer.style.display = blackout ? 'block' : 'none';

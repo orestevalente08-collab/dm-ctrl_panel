@@ -411,7 +411,7 @@
         <div class="previewbox" id="previewbox" title="Drag and drop your image here or open it.">
             <div class="mini-default" id="mini-default">Players</div>
             <div class="mini-bg" id="mini-bg"></div>
-            <img class="mini-fg" id="mini-fg" alt="Preview FG">
+            <div id="mini-fg-container" style="position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; pointer-events:none; overflow:hidden;"></div>
             <button class="btn-clear-image" id="btn-clear-image" title="Hid the image">x</button>   <!--delete image button-->
         </div>
         <div class="preview-hint">Double click to open the controller</div>
@@ -437,7 +437,7 @@
         const previewbox = document.getElementById('previewbox');
         const miniDefault = document.getElementById('mini-default');
         const miniBg = document.getElementById('mini-bg');
-        const miniFg = document.getElementById('mini-fg');
+        const miniFgContainer = document.getElementById('mini-fg-container');
         const btnClearImage = document.getElementById('btn-clear-image');
 
         //---------------------------BASIC BUTTON AND FEATURES-----------------------------------------
@@ -543,9 +543,34 @@
             }
         });
 
-        //live players' screen
+        function renderMiniFgImages(fgImgaes = []) {
+            miniFgContainer.innerHTML = '';
+            const rect = previewbox.getBoundingClientRect();
+            fgImgaes.forEach((imgData, idx) => {
+                const img = document.createElement('img');
+                img.src = `file:///${imgData.path.replace(/\\/g, '/')}`;
+                img.style.position = 'absolute';
+                img.style.maxWidth = '80%';
+                img.style.maxHeight = '80%';
+                img.style.objectFit = 'contain';
+                img.style.borderRadius = '2px';
+                img.style.boxShadow = '0 2px 6px rgba(0,0,0,0.8)';
+                img.style.zIndex = 3 + idx;
+                img.style.transform = `translate(${imgData.normX * rect.width}px, ${imgData.normY * rect.height}px) scale(${imgData.scale})`;
+                miniFgContainer.appendChild(img);
+            });
+        }
 
-        ipcRenderer.on('sync-preview', (event, { bgPath, fgPath, isPlayerScreenOpen }) => {
+        ipcRenderer.on('apply-fg-transform', (event, fgImages) => {
+            renderMiniFgImages(fgImages);
+        });
+
+        //live players' screen
+        ipcRenderer.on('sync-preview', (event, { bgPath, fgImages, isPlayerScreenOpen }) => {
+            const hasFg = fgImages && fgImages.length > 0;
+            renderMiniFgImages(fgImages || []);
+            btnClearImage.style.display = hasFg ? 'block' : 'none';
+
             if(isPlayerScreenOpen !== undefined) {
                 previewContainer.style.display = isPlayerScreenOpen ? 'flex' : 'none';
                 btnScreen2.classList.toggle('active', isPlayerScreenOpen);
@@ -558,17 +583,11 @@
                 miniDefault.style.display = 'none';
             } else {
                 miniBg.style.display = 'none';
-                if (!fgPath) miniDefault.style.display = 'flex';
+                if (!hasFg) miniDefault.style.display = 'flex';
             }
-            if (fgPath) {
-                miniFg.src = `file:///${fgPath.replace(/\\/g, '/')}`;
-                miniFg.style.display = 'block';
-                btnClearImage.style.display = 'block';
+
+            if(hasFg) {
                 miniDefault.style.display = 'none';
-            } else {
-                miniFg.style.display = 'none';
-                btnClearImage.style.display = 'none';
-                if (!bgPath) miniDefault.style.display = 'flex';
             }
         });
 
