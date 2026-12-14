@@ -35,7 +35,7 @@ let pendingPdfToLoad = null;    // PDF to load
 let currentlyDraggingFile = null;
 
 let currentBgImage = null;  //background image for second screen
-let currentFgImage = [];  //added element in second screen
+let currentFgImages = [];  //added element in second screen
 let isBlackoutActive = false;  //if there's the blackout window
 let currentViewTransform = { normX: 0, normY: 0, scale: 1}; //position and zoom for second screen
 
@@ -141,7 +141,7 @@ function resetWorkspaceState() {
     savedSeason = null;
     savedSession = null;
     currentBgImage = null;
-    currentFgImage = null;
+    currentFgImages = [];
     isBlackoutActive = false;
     currentMusicFolderPath = null;
     currentInitiativeData = { list: [], round: 1, activeIndex: 0, isVisible: false };
@@ -395,25 +395,24 @@ function createPanelWindow() {
             if(data.savedSession) savedSession = data.savedSession;
 
             if (data.notesWindowOpen) {
-                currentFilePath = data.wordFilePath;
-                startWatchingFile(currentFilePath);
-                console.log("Reloading last word file:", currentFilePath);
-
-                // if teh notes window was closed, reopen it
-                if (data.notesWindowOpen) {
-                    notesWindow = new BrowserWindow({
-                        x: layout.notes.x,
-                        y: layout.notes.y,
-                        width: layout.notes.width,
-                        height: layout.notes.height,
-                        title: "GM's Notes",
-                        webPreferences: {
-                            nodeIntegration: true,
-                            contextIsolation: false
-                        }
-                    });
-                    notesWindow.loadFile('notes.html');
+                if (data.wordFilePath && fs.existsSync(data.wordFilePath)) {
+                    currentFilePath = data.wordFilePath;
+                    startWatchingFile(currentFilePath);
                 }
+
+                notesWindow = new BrowserWindow({
+                    x: layout.notes.x,
+                    y: layout.notes.y,
+                    width: layout.notes.width,
+                    height: layout.notes.height,
+                    title: "GM's Notes",
+                    webPreferences: {
+                        nodeIntegration: true,
+                        contextIsolation: false
+                    }
+                });
+                notesWindow.loadFile('notes.html');
+                notesWindow.on('closed', () => { notesWindow = null; });
             }
 
             //if there was amusic folder opened
@@ -474,7 +473,11 @@ function createPanelWindow() {
     }
 }
 
-// ---------------------------------------- MANAGE WORD FILE -------------------------------------------------
+// ---------------------------------------- MANAGE NOTES TAB -------------------------------------------------
+
+function getNotesTabsFilePath() {
+    return path.join(campaignsDir, activeCampaignId, 'notes-tabs.json');
+}
 
 async function loadAndSendWordFile(filePath) {
     try {
@@ -505,49 +508,80 @@ async function startWatchingFile(filePath) {
 }
 
 // ---------------------------------------- IPC NOTES -------------------------------------------------
+ipcMain.on('open-notes-window', () => {
+    layout = getLayoutMetrics();
+    if (!notesWindow || notesWindow.isDestroyed()) {
+        notesWindow = new BrowserWindow({
+            x: layout.notes.x,
+            y: layout.notes.y,
+            width: layout.notes.width,
+            height: layout.notes.height,
+            title: "GM's Notes",
+            webPreferences: { nodeIntegration: true, contextIsolation: false }
+        });
+        notesWindow.loadFile('notes.html');
+        notesWindow.on('closed', () => { notesWindow = null; });
+    } else {
+        if (notesWindow.isMinimized()) notesWindow.restore();
+        notesWindow.focus();
+    }
+});
 
-ipcMain.on('open-notes-dialog', async () => {
-    const result = await dialog.showOpenDialog(mainWindow, {
-        title: 'Select the file of the campaign...',
-        filters: [{ name: "Word Document", extensions: ['docx'] }],
+ipcMain.handle('pick-and-read-word', async () => {
+    const result = await dialog.showOpenDialog(notesWindow || mainWindow, {
+        title: "Select a Word document...",
+        filters: [{ name: "Word Document", extensions: ['docx']}],
         properties: ['openFile']
     });
 
-    if (result.canceled || result.filePaths.length === 0) return;
+    if(result.canceled || result.filePaths.length === 0) return null;
+    const filePath = result.filePaths[0];
 
-    currentFilePath = result.filePaths[0];
-    startWatchingFile(currentFilePath);
-
-    if (!notesWindow || notesWindow.isDestroyed()) {
-        notesWindow = new BrowserWindow({
-            x: 0,
-            y: 0,
-            width: 460,
-            height: 510,
-            title: "DM's Notes",
-            webPreferences: {
-                nodeIntegration: true,
-                contextIsolation: false
-            }
-        });
-
-        notesWindow.loadFile('notes.html');
-        attachWindowDropDetection(notesWindow, 'Notes');
-    } else {
-        notesWindow.focus();
-        await loadAndSendWordFile(currentFilePath);
+    try {
+        const { value: html } = await mammoth.convertToHtml({ path: filePath });
+        return { filePath, fileName: path.basename(filePath, '.docx'), html };
+    } catch (err) {
+        return {error: 'ERROR: Word file not found.'};
     }
 });
 
-ipcMain.on('notes-window-ready', async () => {
-    if (currentFilePath) {
-        await loadAndSendWordFile(currentFilePath);
+//reading a word file opened yet
+ipcMain.handle('read-word-file', async (event, filePath) => {
+    if( !filePath || !fs.existsSync(filePath)) return null;
+
+    try {
+        const { value: html } = await mammoth.convertToHtml({ path: filePath });
+        return { filePath, fileName: path.basename(filePath, '.docx'), html };
+    } catch {
+        return null;
     }
 });
 
-ipcMain.on('open-in-word', () => {
-    if (currentFilePath) {
-        shell.openPath(currentFilePath);
+//opening in word the file selected
+ipcMain.on('open-in-word', (event, filePath) => {
+    const target = filePath || currentFilePath;
+    if(target) shell.openPath(target);
+});
+
+//opening all tabs for campaign
+ipcMain.handle('get-notes-tabs', () => {
+    if(!activeCampaignId) return null;
+    const p = getNotesTabsFilePath();
+    if(!fs.existsSync(p)) return null;
+    try {
+        return JSON.parse(fs.readFileSync(p, 'utf-8'));
+    } catch {
+        return null;
+    }
+});
+
+//saving tabs for campaign
+ipcMain.on('save-notes-tabs', (event, data) => {
+    if(!activeCampaignId) return;
+    try {
+        fs.writeFileSync(getNotesTabsFilePath(), JSON.stringify(data, null, 2), 'utf-8');
+    } catch(err) {
+        console.error("ERROR: ", err);
     }
 });
 
@@ -741,7 +775,7 @@ ipcMain.handle('delete-bookmark', (event, { filePath, id}) =>  {    //delting a 
 function sendPlayerState() {
     const state = { 
         bgPath: currentBgImage, 
-        fgPath: currentFgImage,
+        fgImages: currentFgImages,
         blackout: isBlackoutActive,
         initiativeData: currentInitiativeData,
         isPlayerScreenOpen: !!(playerWindow && !playerWindow.isDestroyed())
@@ -830,10 +864,10 @@ ipcMain.on('toggle-blackout', (event, active) => {
 
 //adding a new window in players' screen
 ipcMain.on('set-player-foreground', (event, filePath) => {
-    const count = currentFgImage.length;
+    const count = currentFgImages.length;
     const offset = count === 0 ? 0 : ((count%4)-1.5) * 0.08;
 
-    currentFgImage.push({
+    currentFgImages.push({
         id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         path: filePath,
         normX: offset,
@@ -850,40 +884,40 @@ ipcMain.on('set-player-foreground', (event, filePath) => {
 
 //updating transforms to single images
 ipcMain.on('update-fg-image-transform', (event, {id, normX, normY, scale}) => {
-    const img = currentFgImage.find(i => i.id === id);
+    const img = currentFgImages.find(i => i.id === id);
     if (img) {
         img.normX = normX;
         img.normY = normY;
         img.scale = scale;
 
         if(playerWindow && !playerWindow.isDestroyed()) {
-            playerWindow.webContents.send('apply-fg-transforms', currentFgImage);
+            playerWindow.webContents.send('apply-fg-transforms', currentFgImages);
         }
         if(mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send('apply-fg-tranforms', currentFgImage);
+            mainWindow.webContents.send('apply-fg-transforms', currentFgImages);
         }
     }
 });
 
 //put in front of other images the clicked one
 ipcMain.on('bring-fg-to-front', (event, id) => {
-    const idx = currentFgImage.findIndex(i => i.id === id);
-    if(idx >= 0 && idx < currentFgImage.length - 1) {
-        const [item] = currentFgImage.splice(idx, 1);
-        currentFgImage.push(item);
+    const idx = currentFgImages.findIndex(i => i.id === id);
+    if(idx >= 0 && idx < currentFgImages.length - 1) {
+        const [item] = currentFgImages.splice(idx, 1);
+        currentFgImages.push(item);
         sendPlayerState();
     } 
 });
 
 //removing one image
-ipcMain.on('remove_player_fg_image', (event, id) => {
-    currentFgImage = currentFgImage.filter(img => img.id !== id);
+ipcMain.on('remove-player-fg-image', (event, id) => {
+    currentFgImages = currentFgImages.filter(img => img.id !== id);
     sendPlayerState();
 });
 
 //removing all images
 ipcMain.on('clear-player-foreground', () => {
-    currentFgImage = [];
+    currentFgImages = [];
     sendPlayerState();
 });
 

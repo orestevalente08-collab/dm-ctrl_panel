@@ -7,379 +7,845 @@
         <style>
             * {
                 box-sizing: border-box;
+                margin: 0;
+                padding: 0;
             }
 
-
-            body {  /* main panel */
-                margin: 0;
-                padding: 5px;
-                overflow: hidden;
-                background: radial-gradient(ellipse at center, #2a1f0e 0%, #110d05 100%);
-                color: #2c1a06;
-                font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+            body {
+                width: 100vw;
+                height: 100vh;
+                background: #14141e;
+                color: #e0e0e0;
+                font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
                 display: flex;
                 flex-direction: column;
-                height: 94vh;
-                gap: 12px;
+                overflow: hidden;
+            }
+
+            /* ---------------- BROWSER TAB BAR ---------------- */
+            .browser-tabs-bar {
+                display: flex;
+                align-items: flex-end;
+                background: #1b1b27;
+                border-bottom: 2px solid #dfb15b;
+                padding: 6px 8px 0 8px;
+                gap: 4px;
+                overflow-x: auto;
+                overflow-y: hidden;
+                flex-shrink: 0;
+            }
+
+            .browser-tabs-bar::-webkit-scrollbar {
+                height: 4px;
+            }
+
+            .browser-tab {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                background: #252538;
+                color: #aaa;
+                border: 1px solid #333348;
+                border-bottom: none;
+                padding: 6px 10px;
+                border-radius: 6px 6px 0 0;
+                cursor: pointer;
+                font-size: 12px;
+                font-weight: bold;
+                max-width: 175px;
+                min-width: 90px;
+                transition: background 0.15s, color 0.15s;
                 user-select: none;
             }
 
-            .controls { /* upper control panel */
-                flex-shrink: 0;
+            .browser-tab:hover {
+                background: #2f2f46;
+                color: #fff;
+            }
+
+            .browser-tab.active {
+                background: #14141e;
+                color: #dfb15b;
+                border-color: #dfb15b;
+                position: relative;
+                top: 2px;
+                padding-bottom: 8px;
+            }
+
+            .tab-title {
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+                flex: 1;
+            }
+
+            .tab-close {
+                background: transparent;
+                border: none;
+                color: #888;
+                font-size: 11px;
+                padding: 0 3px;
+                cursor: pointer;
+                border-radius: 3px;
+            }
+
+            .tab-close:hover {
+                background: #5a1e24;
+                color: #ff9999;
+            }
+
+            .btn-new-tab {
+                background: #252538;
+                color: #dfb15b;
+                border: 1px solid #44445c;
+                border-radius: 5px;
+                width: 26px;
+                height: 26px;
+                margin-bottom: 4px;
+                margin-left: 2px;
+                cursor: pointer;
+                font-size: 15px;
+                font-weight: bold;
+                display: flex;
                 align-items: center;
                 justify-content: center;
-                flex-wrap: wrap;
-                display: flex;
-                gap: 10px;
-                padding: 8px 16px;
-                background: linear-gradient(to bottom, #1a0f04 0%, #251508 100%);
-                border-bottom: 2px solid #6b4820;
-                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
-                z-index: 100;
+                flex-shrink: 0;
             }
 
-            .controls label {
+            .btn-new-tab:hover {
+                background: #3a2b10;
+                border-color: #dfb15b;
+                color: #fff;
+            }
+
+            /* ---------------- CONTAINER ---------------- */
+            .tab-viewport {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+
+            /* New Tab */
+            .new-tab-screen {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 18px;
+                padding: 24px;
+            }
+
+            .new-tab-cards {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 12px;
+                width: 100%;
+                max-width: 540px;
+            }
+
+            .mode-card {
+                background: #1c1c28;
+                border: 1px solid #3a3a54;
+                border-radius: 8px;
+                padding: 18px 14px;
+                text-align: center;
+                cursor: pointer;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                transition: all 0.2s;
+            }
+
+            .mode-card:hover {
+                border-color: #dfb15b;
+                background: #252538;
+                transform: translateY(-2px);
+            }
+
+            .mode-card-icon { font-size: 26px; }
+            .mode-card-title { font-size: 14px; font-weight: bold; color: #ffd97d; }
+            .mode-card-desc { font-size: 11px; color: #9999b3; }
+
+            /* Toolbar */
+            .sub-toolbar {
+                background: #181824;
+                padding: 8px 12px;
+                border-bottom: 1px solid #2a2a3e;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+
+            button {
+                background: #252538;
+                color: #e0e0e0;
+                border: 1px solid #44445c;
+                padding: 5px 10px;
+                border-radius: 4px;
+                cursor: pointer;
+                font-family: inherit;
                 font-size: 12px;
-                font-weight: 700;
-                color: #c8963a;
+                font-weight: bold;
+                transition: all 0.2s;
+            }
+
+            button:hover {
+                background: #3a3a54;
+                border-color: #dfb15b;
+                color: #fff;
+            }
+
+            .btn-gold {
+                background: #3a2b10;
+                border-color: #dfb15b;
+                color: #ffd97d;
+            }
+
+            .btn-danger-tiny {
+                background: #5a1e24;
+                border-color: #802830;
+                color: #ff9999;
+                padding: 2px 7px;
+                font-size: 11px;
+            }
+
+            select, input, textarea {
+                background: #222234;
+                border: 1px solid #44445c;
+                color: #fff;
+                padding: 5px 8px;
+                border-radius: 4px;
+                font-family: inherit;
+                font-size: 12px;
+                outline: none;
+            }
+
+            select:focus, input:focus, textarea:focus {
+                border-color: #dfb15b;
+            }
+
+            /* WORD VIEWER */
+            .word-viewer {
+                flex: 1;
+                overflow-y: auto;
+                padding: 16px;
+                line-height: 1.6;
+                font-size: 14px;
+            }
+            .word-viewer h1, .word-viewer h2, .word-viewer h3 { color: #dfb15b; margin: 12px 0 6px 0; }
+            .word-viewer p { margin-bottom: 8px; }
+            .word-viewer table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+            .word-viewer td, .word-viewer th { border: 1px solid #44445c; padding: 6px 8px; }
+
+            /* NOTEBOOK */
+            .scratchpad-area {
+                flex: 1;
+                width: 100%;
+                border: none;
+                border-radius: 0;
+                background: #14141e;
+                color: #e8e8f0;
+                padding: 14px;
+                font-size: 14px;
+                line-height: 1.6;
+                resize: none;
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            }
+
+            /* SESSION SHEET */
+            .prep-scroll {
+                flex: 1;
+                overflow-y: auto;
+                padding: 14px;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+            }
+            .prep-section {
+                background: #1c1c28;
+                border: 1px solid #333348;
+                border-left: 4px solid #dfb15b;
+                border-radius: 6px;
+                padding: 12px;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .prep-section-title {
+                font-size: 13px;
+                font-weight: bold;
+                color: #dfb15b;
                 text-transform: uppercase;
                 letter-spacing: 0.8px;
-                text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
-            }
-
-            .controls select {
-                background: #1e1205;
-                border: 1px solid #7a5228;
-                border-radius: 4px;
-                color: #e8c87a;
-                padding: 4px 10px;
-                font-size: 12px;
-                font-family: inherit;
-                outline: none;
-                cursor: pointer;
-                transition: border-color 0.2s;
-            }
-
-            .controls select:focus,
-            .controls select:hover {
-                border-color: #c89040;
-            }
-
-            .controls button {
-                background: linear-gradient(135deg, #5a3010 0%, #3a1e08 100%);
-                border: 1px solid #8a5a28;
-                color: #f0d090;
-                padding: 5px 14px;
-                border-radius: 5px;
-                font-size: 12px;
-                font-weight: 700;
-                font-family: inherit;
-                cursor: pointer;
-                letter-spacing: 0.3px;
-                transition:  all 0.2s;
-                text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-            }
-
-            .controls button:hover {
-                background: linear-gradient(135deg, #7a4218 0%, #5a2c0c 100%);
-                border-color: #c8782a;
-                color: #fff8e0;
-            }
-
-            .controls button:active {
-                transform: scale(0.97);
-            }
-
-            .scroll-area {
-                flex: 1;
-                overflow: hidden;
                 display: flex;
-                align-items: stretch;
-                justify-content: center;
-                padding: 20px 24px 16px;
-                position: relative;
+                justify-content: space-between;
+                align-items: center;
             }
-
-            .scroll-area::before {
-                content: '';
-                position: absolute;
-                inset: 0;
-                background: radial-gradient(ellipse at center, transparent 55%, rgba(10, 6, 2, 0.75) 100%);
-                pointer-events: none;
-                z-index: 10;
+            .clue-item {
+                display: flex;
+                align-items: flex-start;
+                gap: 8px;
+                background: #232334;
+                padding: 8px;
+                border-radius: 4px;
+                border: 1px solid #2f2f46;
             }
-
-
-
-            #season-select { /* season's menu */
-                width: 80px;
-                text-overflow: ellipsis;
-                white-space: nowrap;
-                overflow: hidden;
+            .clue-item.done { opacity: 0.55; text-decoration: line-through; }
+            .scene-card {
+                background: #232334;
+                border: 1px solid #3a3a54;
+                border-radius: 5px;
+                padding: 10px;
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
             }
-
-            #session-select { /* session's menu */
-                width: 60px;
+            .scene-title { color: #ffd97d; font-weight: bold; font-size: 13px; }
+            .scene-mech {
+                background: #181824;
+                border-left: 3px solid #6b5b95;
+                padding: 5px 8px;
+                font-size: 12px;
+                color: #d6c8ff;
             }
-
-            .btn-word { /* button to open Word */
-                background: #1e3a8a;
-                color: #fff;
-                border: 1px solid #3b82f6;
-                padding: 7px 14px;
-                border-radius: 6px;
-                cursor: pointer;
-                font-weight: 600;
-                font-size: 13px;
-                transition: background 0.2s;
+            .clock-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+            .clock-wedge {
+                flex: 1; height: 14px; background: #252538; border: 1px solid #555;
+                border-radius: 3px; cursor: pointer; transition: all 0.2s;
             }
-
-            .btn-word:hover {
-                background: #2563eb;
+            .clock-wedge.filled {
+                background: #c0392b; border-color: #ff6b6b; box-shadow: 0 0 8px rgba(255, 107, 107, 0.5);
             }
-
-            .notes-display {    /* display with notes */
-                flex: 1;
-                position: relative;
-                background-image: repeating-linear-gradient(
-                    to bottom,
-                    transparent,
-                    transparent 27px,
-                    rgba(130, 85, 20, 0.12) 27px,
-                    rgba(130, 85, 20, 0.12) 28px
-                );
-                padding: 16px 28px 20px;
-                overflow-y: auto;   /* adding scroll if text is long */
-                z-index: 6;
-            }
-
-            .note-card {    /* notes block's style */
-                font-size: 13.5px;
-                line-height: 28px;
-                color: #fff;
-                margin: 0 0 2px 8px;
-                text-align: justify;
-                text-shadow: 0 0 1px rgba(100, 50, 5, 0.2);
-            }
-
-            .note-card ul, .note-card ol {  /* keeping original style */
-                margin: 8px 0;
-                padding-left: 24px;
-            }
-
-            .note-card li {
-                font-size: 13.5px;
-                line-height: 28px;
-                text-shadow: 0 0 1px rgba(100, 50, 5, 0.2);
-                padding-left: 4px;
-                position: relative;
-            }
-
-            .note-card strong { /* pointing out bold strings */
-                color: #bc0202;
-                font-size: 16px;
-                text-shadow: #c86969;
-            }
+            .clock-step-row { font-size: 12px; padding: 4px 6px; border-radius: 4px; }
+            .clock-step-row.active-step { background: rgba(192, 57, 43, 0.2); border-left: 3px solid #ff6b6b; }
         </style>
     </head>
     
     <body>
-
-        <div class="controls">
-
-            <label for="season-select">Season:</label>
-            <select id="season-select"></select>
-
-            <label for="session-select">Session:</label>
-            <select id="session-select"></select>
-
-            <button id="btn-open-word" class="btn-word">Modify with Word</button>
-            <button id="btn-change-word">Load Word</button>
+        <!--TABS BAR-->
+        <div class="browser-tabs-bar" id="tabs-bar">
+            <button class="btn-new-tab" id="btn-new-tab" title="Open a new tab">+</button>
         </div>
 
-        <div class="notes-display" id="notes-display">
-            <p style="color: #777;">Loading notes...</p>
-        </div>
+        <!--ACTIVE TAB-->
+        <div class="tab-viewport" id="tab-viewport"></div>
 
         <script>
             const { ipcRenderer } = require('electron');
 
-            let campaign = {};
-            const seasonSelect = document.getElementById('season-select');
-            const sessionSelect = document.getElementById('session-select');
-            const notesDisplay = document.getElementById('notes-display');
-            const btnChangeWord = document.getElementById('btn-change-word');
-            const btnOpenWord = document.getElementById('btn-open-word');
+            const tabsBar = document.getElementById('tabs-bar');
+            const btnNewTab = document.getElementById('btn-new-tab');
+            const tabViewport = document.getElementById('tab-viewport');
 
-            let seasonToRestore = null; //variable to restore season
-            let sessionToRestore = null;    //variable to restore session
+            let tabs = [];
+            let activeTabId = null;
+            let wordHtmlCache = {}; //cache for word files loaded
 
-            if(btnChangeWord) {
-                btnChangeWord.addEventListener('click', () => {
-                    ipcRenderer.send('open-notes-dialog');
+            function createDefaultPrepData() {
+                return {
+                    title: 'Session Sheet',
+                    polaris: 'Main Objective of the session',
+                    clues: [
+                        { title: '1 Clue', text: "Description of first clue...", found: false},
+                        { title: '2 Clue', text: "Description of second clue...", found: false},
+                        { title: '3 Clue', text: "Description of third clue...", found: false}
+                    ],
+                    scene: [
+                        {name: 'A. Starting scene', situation: "What PC will found...", mechanic: "DC / ST / Change of story..."}
+                    ],
+                    clock: {
+                        progress: 0,
+                        steps: [
+                            "1 clove: First allarm...",
+                            "2 clove: Harder situation...",
+                            "3 clove: Enemies reaction...",
+                            "4 clove: Final Consequence...",
+                        ]
+                    }
+                };
+            }
+
+            function createEmptyTab(type = 'new') {
+                return {
+                    id: 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    type,
+                    title: type === 'new' ? 'New Tab' : 'Tab',
+                    filePath: null,
+                    savedSeason: 'ALL',
+                    savedSession: 'ALL',
+                    text: '',
+                    isEditMode: false,
+                    prepData: createDefaultPrepData()
+                };
+            }
+
+            function saveTabs() {
+                ipcRenderer.send('save-notes-tabs', { tabs, activeTabId });
+            }
+
+            function getTabIcon(type) {
+                if(type === 'word') return '📄';
+                if(type === 'scratchpad') return '📝';
+                if(type === 'structured') return '⚔️';
+                return '➕';
+            }
+
+            function renderTabsBar() {
+                Array.from(tabsBar.querySelectorAll('.browser-tab')).forEach(el => el.remove());
+
+                tabs.forEach(tab => {
+                    const el = document.createElement('div');
+                    el.className = `browser-tab ${tab.id === activeTabId ? 'active' : ''}`;
+                    el.innerHTML = `
+                        <span>${getTabIcon(tab.type)}</span>
+                        <span class="tab-title" title="${tab.title}">${tab.title}</span>
+                        <button class="tab-close" title="Close tab">✕</button>`;
+
+                    el.addEventListener('click', (e) => {
+                        if(e.target.closest('.tab-close')) return;
+                        activeTabId = tab.id;
+                        saveTabs();
+                        renderAll();
+                    });
+
+                    el.querySelector('.tab-close').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const idx = tabs.findIndex(t => t.id === tab.id);
+                        tabs.splice(idx, 1);
+                        if(tabs.length == 0) {
+                            const fresh = createEmptyTab('new');
+                            tabs.push(fresh);
+                            activeTabId = fresh.id;
+                        } else if(activeTabId === tab.id) {
+                            activeTabId = tabs[Math.max(0, idx-1)].id;
+                        }
+                        saveTabs();
+                        renderAll();
+                    });
+
+                    tabsBar.insertBefore(el, btnNewTab);
                 });
             }
 
-            btnOpenWord.addEventListener('click', () => {   //clicking the button, it send the signal to open Word
-                ipcRenderer.send('open-in-word');
+            btnNewTab.addEventListener('click', () => {
+                const newTab = createEmptyTab('new');
+                tabs.push(newTab);
+                activeTabId = newTab.id;
+                saveTabs();
+                renderAll();
             });
 
-            window.addEventListener('DOMContentLoaded', () => { //when the window is ready, load the ntoes
-                ipcRenderer.send('notes-window-ready');
-            });
-
-            ipcRenderer.on('init-notes-html', (event, payload) => { //loading the notes converted by mammoth
-                let rawHtml = payload;
-                if (typeof payload === 'object' && payload.html) {
-                    rawHtml = payload.html;
-                    seasonToRestore = payload.savedSeason;
-                    sessionToRestore = payload.savedSession;
-                }
-
-                parseHtmltoCampaign(rawHtml);
-                populateSeason();
-            });
-
-            function parseHtmltoCampaign(rawHtml) {
-                campaign = {};
-                let currentSeason = null;
-                let currentSession = null;
-
-                const tempDiv = document.createElement('div');  /* temporary box for html */
-                tempDiv.innerHTML = rawHtml;
-
-                const elements = Array.from(tempDiv.children);
-
-                elements.forEach(el => {
-                    const text = el.textContent.trim();
-                    if (!text) return;  // jumping void elements
-
-                    if (/^stagione/i.test(text) || /^season/i.test(text)) {  //controling seasons
-                        currentSeason = text;
-                        campaign[currentSeason] = {};
-                        currentSession = null;
-                    }
-
-                    else if (/^sessione/i.test(text) || /^session/i.test(text)) { //controling sessions
-                        currentSession = text.replace(/:$/, '').trim();
-                        if (!currentSeason) {
-                            currentSeason = "Initial Notes";
-                            campaign[currentSeason] = {};
-                        }
-                        if (!campaign[currentSeason][currentSession]) {
-                            campaign[currentSeason][currentSession] = [];
-                        }
-                    }
-
-                    else {  //all other strings
-                        if (!currentSeason) {
-                            currentSeason = "Initial Notes";
-                            campaign[currentSeason] = {};
-                        }
-                        if (!currentSession) {
-                            currentSession = "General";
-                            campaign[currentSeason][currentSession] = [];
-                        }
-                        
-                        campaign[currentSeason][currentSession].push(el.outerHTML); //saving the original style
-                    }
-
-                });
+            function renderAll() {
+                renderTabsBar();
+                renderActiveTabContent();
             }
 
-            function populateSeason() {
-                const currentSelectedSeason = seasonSelect.value;
-                seasonSelect.innerHTML = '';
-                const seasons = Object.keys(campaign);
+            function renderActiveTabContent() {
+                const tab = tabs.find(t => t.id === activeTabId);
+                if(!tab) return;
 
-                seasons.forEach(season => {
-                    const option = document.createElement('option');
-                    option.value = season;
-                    option.textContent = season;
-                    seasonSelect.appendChild(option);
-                });
+                tabViewport.innerHTML = '';
 
-                if(seasons.length > 0) {
-                    let seasonToSelect = seasons[0];
-                    if (seasonToRestore && seasons.includes(seasonToRestore)) {
-                        seasonToSelect = seasonToRestore;
-                    } else if (seasons.includes(currentSelectedSeason)) {
-                        seasonToSelect = currentSelectedSeason;
-                    } else {
-                        const s1 =  seasons.find(s => s.toLowerCase().includes('stagione 1'));
-                        if ('s1') seasonToSelect = 1;
-                    }
-                    seasonSelect.value = seasonToSelect;
-                    updateSessions(seasonToSelect);
+                //----------------NEW TAB----------------
+                if(tab.type === 'new') {
+                    tabViewport.innerHTML = `
+                        <div class="new-tab-screen">
+                        <div style="color:#dfb15b; font-size:16px; font-weight:bold;">What do you want open in this tab?</div>
+                        <div class="new-tab-cards">
+                            <div class="mode-card" id="pick-word">
+                                <div class="mode-card-icon">📄</div>
+                                <div class="mode-card-title">Word Document</div>
+                                <div class="mode-card-desc">Open a .docx with filter for Season and Session</div>
+                            </div>
+                            <div class="mode-card" id="pick-scratch">
+                                <div class="mode-card-icon">📝</div>
+                                <div class="mode-card-title">Scratchpad</div>
+                                <div class="mode-card-desc">Write fast notes during the session</div>
+                            </div>
+                            <div class="mode-card" id="pick-prep">
+                                <div class="mode-card-icon">⚔️</div>
+                                <div class="mode-card-title">Session Sheet</div>
+                                <div class="mode-card-desc">Polaris, Suggestions, Scene and PCs Clock</div>
+                            </div>
+                        </div>
+                    </div>`;
+
+                    document.getElementById('pick-word').addEventListener('click', async () => {
+                        const res = await ipcRenderer.invoke('pick-and-read-word');
+                        if (!res || res.error) {
+                            if(res?.error) {
+                                alert(res.error);
+                            }
+                            return;
+                        }
+                        tab.type = 'word';
+                        tab.filePath = res.filePath;
+                        tab.title = res.fileName;
+                        wordHtmlCache[res.filePath] = res.html;
+                        saveTabs();
+                        renderAll();
+                    });
+
+                    document.getElementById('pick-scratch').addEventListener('click', () => {
+                        tab.type = 'scratchpad';
+                        tab.title = 'Scratchpad';
+                        saveTabs();
+                        renderAll();
+                    });
+
+                    document.getElementById('pick-prep').addEventListener('click', () => {
+                        tab.type = 'structured';
+                        tab.title = tab.prepData.title || 'Session Sheet';
+                        saveTabs();
+                        renderAll();
+                    });
+
+                    return;
+
                 }
-            }
 
-            function updateSessions(season) {
-                const currentSelectedSession = sessionSelect.value;
-                sessionSelect.innerHTML = '';
-                const sessions = Object.keys(campaign[season] || {});
-
-                sessions.forEach(session => {
-                    const option = document.createElement('option');
-                    option.value = session;
-                    option.textContent = session;
-                    sessionSelect.appendChild(option);
-                });
-
-                if (sessions.length > 0) {
-                    let sessionToSelect = sessions[0];
-                    if (sessionToRestore && sessions.includes(sessionToRestore)) {
-                        sessionToSelect = sessionToRestore;
-                        sessionToRestore = null;
-                        seasonToRestore = null;
-                    } else if (sessions.includes(currentSelectedSession)) {
-                        sessionToSelect = currentSelectedSession;
-                    }
-                    sessionSelect.value = sessionToSelect;
-                    displayNotes(season, sessionToSelect);
-                    notifySelection();
-                } else {
-                    notesDisplay.innerHTML = '<p style="color #777"> not found.</p>'
-                }
-            }
-            
-            function displayNotes(season, session) {
-                notesDisplay.innerHTML = '';
-                const points = (campaign[season] && campaign[season][session]) || [];
-
-                if (points.length === 0) {
-                    notesDisplay.innerHTML = '<p style="color: #777;">Notes not found.</p>';
+                //-----------------WORD TAB------------------------------
+                if(tab.type === 'word') {
+                    renderWordTab(tab);
                     return;
                 }
 
-                points.forEach(point => {
-                    const div = document.createElement('div');
-                    div.className = 'note-card';
+                //-----------------------SCRATCHPAD TAB------------------------------------
+                if(tab.type === 'scratchpad') {
+                    renderScratchpadTab(tab);
+                    return;
+                }
 
-                    if (/^gruppo [a-z]:/i.test(point) || /^group [a-z]:/i.test(point)) {
-                        div.style.borderLeftColor = '#f59e0b';
+                //----------------------------STRUCTURED TAB--------------------------------
+                if(tab.type === 'structured') {
+                    renderStructuredTab(tab);
+                    return;
+                }
+            }
+
+            //-----------------------------------------RENDER WORD---------------------------------------------------------------------------------
+                        function parseWordHtml(html) {
+                const temp = document.createElement('div');
+                // Spezza eventuali <br> di Word in paragrafi separati così ogni riga viene letta singolarmente
+                temp.innerHTML = html.replace(/<br\s*\/?>/gi, '</p><p>');
+
+                const parsed = { "All": { "All": html } };
+                let curSeason = "Generale";
+                let curSession = "Intro";
+
+                Array.from(temp.children).forEach(el => {
+                    const txt = el.textContent.trim();
+                    if (!txt) return;
+
+                    if (/^(STAGIONE|SEASON)\s+\d+/i.test(txt)) {
+                        curSeason = txt;
+                        if (!parsed[curSeason]) parsed[curSeason] = {};
+                        curSession = "Generale";
+                    } else if (/^(Sessione|Session)\s+\d+/i.test(txt) || /^Interludio\b/i.test(txt)) {
+                        curSession = txt;
                     }
 
-                    div.innerHTML = point;
-                    notesDisplay.appendChild(div);
+                    if (!parsed[curSeason]) parsed[curSeason] = {};
+                    if (!parsed[curSeason][curSession]) parsed[curSeason][curSession] = '';
+                    parsed[curSeason][curSession] += el.outerHTML;
+                });
+
+                return parsed;
+            }
+
+            async function renderWordTab(tab) {
+                tabViewport.innerHTML = `
+                    <div class="sub-toolbar">
+                        <div style="display:flex; gap:6px;">
+                            <button id="btn-change-word" class="btn-gold">Change Word</button>
+                            <button id="btn-reload-word" title="Reload">🔄</button>
+                            <button id="btn-ext-word">Open Word</button>
+                        </div>
+                        <div style="display:flex; gap:6px;">
+                            <select id="sel-season"><option value="ALL">Show All</option></select>
+                            <select id="sel-session"><option value="ALL">All</option></select>
+                        </div>
+                    </div>
+                    <div class="word-viewer" id="word-viewer">Loading document...</div>
+                `;
+
+                const selSeason = document.getElementById('sel-season');
+                const selSession = document.getElementById('sel-session');
+                const viewer = document.getElementById('word-viewer');
+
+                if (tab.filePath && !wordHtmlCache[tab.filePath]) {
+                    const res = await ipcRenderer.invoke('read-word-file', tab.filePath);
+                    if (res && res.html) wordHtmlCache[tab.filePath] = res.html;
+                }
+
+                const html = wordHtmlCache[tab.filePath] || '';
+                if (!html) {
+                    viewer.innerHTML = '<div style="text-align:center; color:#777; margin-top:40px;">File non trovato o non caricato.</div>';
+                } else {
+                    const parsed = parseWordHtml(html);
+
+                    function updateView() {
+                        const s = selSeason.value;
+                        const sess = selSession.value;
+                        tab.savedSeason = s;
+                        tab.savedSession = sess;
+                        saveTabs();
+
+                        if (s === 'ALL') viewer.innerHTML = html;
+                        else if (sess === 'ALL') viewer.innerHTML = Object.values(parsed[s] || {}).join('');
+                        else viewer.innerHTML = (parsed[s] && parsed[s][sess]) || '';
+                    }
+
+                    function fillSessions() {
+                        const s = selSeason.value;
+                        selSession.innerHTML = '<option value="ALL">All</option>';
+                        if (s !== 'ALL' && parsed[s]) {
+                            Object.keys(parsed[s]).forEach(sess => {
+                                const opt = document.createElement('option');
+                                opt.value = sess;
+                                opt.textContent = sess;
+                                selSession.appendChild(opt);
+                            });
+                            if (tab.savedSession && parsed[s][tab.savedSession]) selSession.value = tab.savedSession;
+                        }
+                        updateView();
+                    }
+
+                    Object.keys(parsed).forEach(s => {
+                        if (s === 'All' || s === 'Tutte') return;
+                        const opt = document.createElement('option');
+                        opt.value = s;
+                        opt.textContent = s.length > 30 ? s.slice(0, 30) + '...' : s;
+                        selSeason.appendChild(opt);
+                    });
+                    if (tab.savedSeason && parsed[tab.savedSeason]) selSeason.value = tab.savedSeason;
+                    fillSessions();
+
+                    selSeason.addEventListener('change', fillSessions);
+                    selSession.addEventListener('change', updateView);
+                }
+
+                document.getElementById('btn-change-word').addEventListener('click', async () => {
+                    const res = await ipcRenderer.invoke('pick-and-read-word');
+                    if (!res || res.error) return;
+                    tab.filePath = res.filePath;
+                    tab.title = res.fileName;
+                    wordHtmlCache[res.filePath] = res.html;
+                    saveTabs();
+                    renderAll();
+                });
+
+                document.getElementById('btn-reload-word').addEventListener('click', async () => {
+                    if (!tab.filePath) return;
+                    const res = await ipcRenderer.invoke('read-word-file', tab.filePath);
+                    if (res && res.html) {
+                        wordHtmlCache[tab.filePath] = res.html;
+                        renderActiveTabContent();
+                    }
+                });
+
+                document.getElementById('btn-ext-word').addEventListener('click', () => {
+                    if (tab.filePath) ipcRenderer.send('open-in-word', tab.filePath);
+                });
+            }
+            
+
+            // ----------------------------SCRATCHPAD RENDER---------------------------------------------
+            function renderScratchpadTab(tab) {
+                tabViewport.innerHTML = `
+                    <div class="sub-toolbar">
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <span style="font-size:11px; color:#aaa;">Title:</span>
+                            <input type="text" id="scratch-title-input" value="${tab.title}" style="width:160px;">
+                        </div>
+                        <button id="btn-clear-scratch" class="btn-danger-tiny">Clean</button>
+                    </div>
+                    <textarea class="scratchpad-area" id="scratch-area" placeholder="Write your notes...">${tab.text || ''}</textarea>
+                `;
+
+                const titleInp = document.getElementById('scratch-title-input');
+                const area = document.getElementById('scratch-area');
+
+                titleInp.addEventListener('input', () => {
+                    tab.title = titleInp.value || 'Scratchpad';
+                    saveTabs();
+                    renderTabsBar();
+                });
+
+                area.addEventListener('input', () => {
+                    tab.text = area.value;
+                    saveTabs();
+                });
+
+                document.getElementById('btn-clear-scratch').addEventListener('click', () => {
+                    if (confirm('Do you want to clean your scratchpad?')) {
+                        tab.text = '';
+                        area.value = '';
+                        saveTabs();
+                    }
                 });
             }
 
-            function notifySelection() {
-                ipcRenderer.send('save-notes-selection', {
-                    season: seasonSelect.value,
-                    session: sessionSelect.value
+            // ---------------------------------------REANDER SESSION SHEET-------------------------------------------------------------------
+            function renderStructuredTab(tab) {
+                const p = tab.prepData;
+                tabViewport.innerHTML = `
+                    <div class="sub-toolbar">
+                        <span style="font-size:13px; color:#ffd97d; font-weight:bold;">${p.title || 'Sheet Session'}</span>
+                        <button id="btn-toggle-prep" class="btn-gold">${tab.isEditMode ? 'Playing Mode' : 'Modify'}</button>
+                    </div>
+                    <div class="prep-scroll" id="prep-scroll"></div>
+                `;
+
+                document.getElementById('btn-toggle-prep').addEventListener('click', () => {
+                    tab.isEditMode = !tab.isEditMode;
+                    saveTabs();
+                    renderStructuredTab(tab);
                 });
+
+                const container = document.getElementById('prep-scroll');
+
+                if (!tab.isEditMode) {
+                    container.innerHTML = `
+                        <div class="prep-section">
+                            <div class="prep-section-title">1. Main Objective</div>
+                            <div style="font-size:13px; line-height:1.5;">${p.stellaPolare || ''}</div>
+                        </div>
+                        <div class="prep-section">
+                            <div class="prep-section-title">2. The 3 suggestions</div>
+                            ${p.indizi.map((ind, idx) => `
+                                <div class="clue-item ${ind.found ? 'done' : ''}">
+                                    <input type="checkbox" class="clue-check" data-idx="${idx}" ${ind.found ? 'checked' : ''} style="margin-top:3px; cursor:pointer;">
+                                    <div style="font-size:13px;"><b style="color:#ffd97d;">${ind.title}:</b> ${ind.text}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="prep-section">
+                            <div class="prep-section-title">3. Clues</div>
+                            ${p.scene.map(sc => `
+                                <div class="scene-card">
+                                    <div class="scene-title">${sc.name}</div>
+                                    <div style="font-size:12px; color:#ddd;">${sc.situation}</div>
+                                    <div class="scene-mech"><b>Change:</b> ${sc.mechanic}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="prep-section">
+                            <div class="prep-section-title">
+                                <span>4. PC clock</span>
+                                <span style="font-size:11px; color:#aaa;">(${p.orologio.progress}/${p.orologio.steps.length})</span>
+                            </div>
+                            <div class="clock-bar">
+                                ${p.orologio.steps.map((_, idx) => `
+                                    <div class="clock-wedge ${idx < p.orologio.progress ? 'filled' : ''}" data-step="${idx + 1}"></div>
+                                `).join('')}
+                            </div>
+                            ${p.orologio.steps.map((txt, idx) => `
+                                <div class="clock-step-row ${idx < p.orologio.progress ? 'active-step' : ''}">${txt}</div>
+                            `).join('')}
+                        </div>
+                    `;
+
+                    container.querySelectorAll('.clue-check').forEach(chk => {
+                        chk.addEventListener('change', () => {
+                            p.indizi[parseInt(chk.dataset.idx)].found = chk.checked;
+                            saveTabs();
+                            renderStructuredTab(tab);
+                        });
+                    });
+
+                    container.querySelectorAll('.clock-wedge').forEach(w => {
+                        w.addEventListener('click', () => {
+                            const val = parseInt(w.dataset.step);
+                            p.orologio.progress = (p.orologio.progress === val) ? val - 1 : val;
+                            saveTabs();
+                            renderStructuredTab(tab);
+                        });
+                    });
+                } else {
+                    container.innerHTML = `
+                        <div class="prep-section">
+                            <div class="prep-section-title">Sheet Title</div>
+                            <input type="text" id="edit-title" value="${p.title}">
+                            <div class="prep-section-title" style="margin-top:6px;">1. Main objective</div>
+                            <textarea id="edit-stella" rows="3">${p.stellaPolare}</textarea>
+                        </div>
+                        <div class="prep-section">
+                            <div class="prep-section-title"><span>2. Suggestions</span><button id="btn-add-ind">+ Suggestion</button></div>
+                            <div id="edit-ind-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+                        </div>
+                        <div class="prep-section">
+                            <div class="prep-section-title"><span>3. Clues/Scene</span><button id="btn-add-sc">+ Scene</button></div>
+                            <div id="edit-sc-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+                        </div>
+                        <div class="prep-section">
+                            <div class="prep-section-title"><span>4. PCs Clock</span><button id="btn-add-clk">+ Part</button></div>
+                            <div id="edit-clk-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+                        </div>
+                    `;
+
+                    document.getElementById('edit-title').addEventListener('input', (e) => {
+                        p.title = e.target.value;
+                        tab.title = p.title || 'Session Sheet';
+                        saveTabs();
+                        renderTabsBar();
+                    });
+                    document.getElementById('edit-stella').addEventListener('input', (e) => { p.stellaPolare = e.target.value; saveTabs(); });
+
+                    const indList = document.getElementById('edit-ind-list');
+                    p.indizi.forEach((ind, idx) => {
+                        const row = document.createElement('div');
+                        row.className = 'scene-card';
+                        row.innerHTML = `<div style="display:flex; gap:6px;"><input type="text" value="${ind.title}" style="flex:1;"><button class="btn-danger-tiny">✕</button></div><textarea rows="2">${ind.text}</textarea>`;
+                        row.querySelector('input').addEventListener('input', (e) => { ind.title = e.target.value; saveTabs(); });
+                        row.querySelector('textarea').addEventListener('input', (e) => { ind.text = e.target.value; saveTabs(); });
+                        row.querySelector('button').addEventListener('click', () => { p.indizi.splice(idx, 1); saveTabs(); renderStructuredTab(tab); });
+                        indList.appendChild(row);
+                    });
+                    document.getElementById('btn-add-ind').addEventListener('click', () => { p.indizi.push({ title: 'New Suggestion', text: '', found: false }); saveTabs(); renderStructuredTab(tab); });
+
+                    const scList = document.getElementById('edit-sc-list');
+                    p.scene.forEach((sc, idx) => {
+                        const row = document.createElement('div');
+                        row.className = 'scene-card';
+                        row.innerHTML = `<div style="display:flex; gap:6px;"><input type="text" class="sn" value="${sc.name}" style="flex:1;"><button class="btn-danger-tiny">✕</button></div><textarea class="ss" rows="2">${sc.situation}</textarea><textarea class="sm" rows="2">${sc.mechanic}</textarea>`;
+                        row.querySelector('.sn').addEventListener('input', (e) => { sc.name = e.target.value; saveTabs(); });
+                        row.querySelector('.ss').addEventListener('input', (e) => { sc.situation = e.target.value; saveTabs(); });
+                        row.querySelector('.sm').addEventListener('input', (e) => { sc.mechanic = e.target.value; saveTabs(); });
+                        row.querySelector('button').addEventListener('click', () => { p.scene.splice(idx, 1); saveTabs(); renderStructuredTab(tab); });
+                        scList.appendChild(row);
+                    });
+                    document.getElementById('btn-add-sc').addEventListener('click', () => { p.scene.push({ name: 'New Scene', situation: '', mechanic: '' }); saveTabs(); renderStructuredTab(tab); });
+
+                    const clkList = document.getElementById('edit-clk-list');
+                    p.orologio.steps.forEach((st, idx) => {
+                        const row = document.createElement('div');
+                        row.style.cssText = 'display:flex; gap:6px; align-items:center;';
+                        row.innerHTML = `<input type="text" value="${st}" style="flex:1;"><button class="btn-danger-tiny">✕</button>`;
+                        row.querySelector('input').addEventListener('input', (e) => { p.orologio.steps[idx] = e.target.value; saveTabs(); });
+                        row.querySelector('button').addEventListener('click', () => { p.orologio.steps.splice(idx, 1); saveTabs(); renderStructuredTab(tab); });
+                        clkList.appendChild(row);
+                    });
+                    document.getElementById('btn-add-clk').addEventListener('click', () => { p.orologio.steps.push(`${p.orologio.steps.length + 1} Part: ...`); saveTabs(); renderStructuredTab(tab); });
+                }
             }
 
-            seasonSelect.addEventListener('change', (e) => {
-                updateSessions(e.target.value);
-                notifySelection();
-            });
-
-            sessionSelect.addEventListener('change', (e) => {
-                displayNotes(seasonSelect.value, e.target.value);
-                notifySelection();
+            // --------------------------START-------------------------------
+            window.addEventListener('DOMContentLoaded', async () => {
+                const saved = await ipcRenderer.invoke('get-notes-tabs');
+                if (saved && saved.tabs && saved.tabs.length > 0) {
+                    tabs = saved.tabs;
+                    activeTabId = saved.activeTabId || tabs[0].id;
+                } else {
+                    const first = createEmptyTab('new');
+                    tabs = [first];
+                    activeTabId = first.id;
+                }
+                renderAll();
             });
         </script>
     </body>

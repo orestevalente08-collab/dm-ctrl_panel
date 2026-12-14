@@ -462,48 +462,6 @@
             let startY = 0;
 
             /*---------------------------------------------MODIFYING WINDOWS-------------------------------------------------------*/
-            function updateTransform(notifyPlayer = true) {
-                const transformStr = `translate(${panX}px, ${panY}px) scale(${scale})`;
-                vpFg.style.transform = transformStr;
-                vpVideo.style.transform = transformStr;
-
-                if(notifyPlayer) {
-                    const rect = viewport.getBoundingClientRect();
-                    const normX = rect.width > 0 ? (panX/rect.width) : 0;
-                    const normY = rect.height > 0 ? (panY/rect.height) : 0;
-
-                    //syncronizing with second screen
-                    ipcRenderer.send('sync-view-transform', { normX, normY, scale});
-                }
-            }
-
-            btnResetView.addEventListener('click', () => {
-                scale = 1;
-                panX = 0;
-                panY = 0;
-                updateTransform();
-            });
-
-            //zoom with the wheel
-            viewport.addEventListener('wheel', (e) => {
-                if(vpFg.style.display !== 'none') {
-                    e.preventDefault();
-                    const zoomFactor = e.deltaY < 0 ? 1.15 : 0.87;
-                    scale = Math.min(Math.max(scale * zoomFactor, 0.5), 5);
-                    updateTransform();
-                }
-            }, { passive: false });
-
-            //grabbing the image
-            vpFg.addEventListener('mousedown', (e) => {
-                if(e.button === 0) {    //right mouse button
-                    if(e.target.closest('.modal-overlay') || e.target.closest('button')) return;
-                    isPanning = true;
-                    startX = e.clientX - panX;
-                    startY = e.clientY - panY;
-                    viewport.classList.add('panning');
-                }
-            });
 
             window.addEventListener('mousemove', (e) => {
                 if (isPanning) {
@@ -537,6 +495,46 @@
                 btnBlackout.textContent = isBlackout ? 'Active screen' : 'Disactive Screen';
                 ipcRenderer.send('toggle-blackout', isBlackout);
             });
+
+            //----------------------------------------DRAG & DROP------------------------------------------------------------
+                    window.addEventListener('dragover', e => e.preventDefault(), false);
+                    window.addEventListener('drop', e => e.preventDefault(), false);
+
+                    viewport.addEventListener('dragover', e => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        e.dataTransfer.dropEffect = 'copy';
+                        viewport.classList.add('dragover');
+                    });
+
+                    viewport.addEventListener('dragleave', e => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        viewport.classList.remove('dragover');
+                    });
+
+                    viewport.addEventListener('drop', async e => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        viewport.classList.remove('dragover');
+
+                        let filePath = null;
+                        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                            const file = e.dataTransfer.files[0];
+                            filePath = (webUtils && webUtils.getPathForFile) ? webUtils.getPathForFile(file) : file.path;
+                        } else {
+                            filePath = e.dataTransfer.getData('text/plain') || await ipcRenderer.invoke('get-dragging-file');
+                        }
+
+                        if (filePath) {
+                            if (filePath.startsWith('file:///')) {
+                                filePath = decodeURIComponent(filePath.replace('file:///', '')).replace(/\//g, '\\');
+                            }
+                            if (/\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(filePath)) {
+                                ipcRenderer.send('set-player-foreground', filePath);
+                            }
+                        }
+                    });
 
             //---------------------------------------MANAGING FG IMAGES---------------------------------------------------------
             function renderControllerFgImages() {
@@ -575,7 +573,7 @@
                             dragStartY = e.clientY;
                             origNormX = current.normX;
                             origNormY = current.normY;
-                            ipcRenderer.send('bring-fg-tofront', imgData.id);
+                            ipcRenderer.send('bring-fg-to-front', imgData.id);
                         });
 
                         //zoom of single image

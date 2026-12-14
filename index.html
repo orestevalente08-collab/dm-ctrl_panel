@@ -457,7 +457,7 @@
 
         // Opening selector for Word file
         btnWord.addEventListener('click', () => {
-            ipcRenderer.send('open-notes-dialog');
+            ipcRenderer.send('open-notes-window');
         });
 
         // Opening selector for directory
@@ -527,7 +527,6 @@
                 //compatibility with all versions of electron
                 filePath = (webUtils && webUtils.getPathForFile) ? webUtils.getPathForFile(file) : file.path;
 
-                if (filePath) ipcRenderer.send('set-player-foreground', filePath);
             } else {
                 filePath = e.dataTransfer.getData('text/plain') || await ipcRenderer.invoke('get-dragging-file');
             }
@@ -561,7 +560,7 @@
             });
         }
 
-        ipcRenderer.on('apply-fg-transform', (event, fgImages) => {
+        ipcRenderer.on('apply-fg-transforms', (event, fgImages) => {
             renderMiniFgImages(fgImages);
         });
 

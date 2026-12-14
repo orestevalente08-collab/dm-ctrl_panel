@@ -322,7 +322,7 @@
             })
 
             //updating the state
-            ipcRenderer.on('update-player-view', (event, { bgPath, fgPath, blackout, initiativeData }) => {
+            ipcRenderer.on('update-player-view', (event, { bgPath, fgImages, blackout, initiativeData }) => {
                 if (bgPath) {
                     bgLayer.style.backgroundImage = `url('file:///${bgPath.replace(/\\/g, '/')}')`;
                     bgLayer.style.display = 'block';
