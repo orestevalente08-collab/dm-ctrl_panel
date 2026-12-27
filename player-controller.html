@@ -492,7 +492,7 @@
             btnBlackout.addEventListener('click', () => {
                 isBlackout = !isBlackout;
                 btnBlackout.classList.toggle('active', isBlackout);
-                btnBlackout.textContent = isBlackout ? 'Active screen' : 'Disactive Screen';
+                btnBlackout.textContent = isBlackout ? 'Activate Screen' : 'Deactivate Screen';
                 ipcRenderer.send('toggle-blackout', isBlackout);
             });
 
@@ -553,7 +553,7 @@
                         wrapper.dataset.id = imgData.id;
                         wrapper.innerHTML = `
                             <img src="file:///${imgData.path.replace(/\\/g, '/')}" draggable="false">
-                            <button class="btn-remove-single-fg" title="Rimuovi questa immagine">✕</button>`;
+                            <button class="btn-remove-single-fg" title="Remove this image">✕</button>`;
 
                         //removing sigle image
                         wrapper.querySelector('.btn-remove-single-fg').addEventListener('click', (e) => {
@@ -735,7 +735,7 @@
                     isBlackout = blackout;
                     vpBlackout.style.display = blackout ? 'flex': 'none';
                     btnBlackout.classList.toggle('active', blackout);
-                    btnBlackout.textContent = blackout ? 'Active screen' : 'Disactive Screen';
+                    btnBlackout.textContent = blackout ? 'Activate Screen' : 'Deactivate Screen';
                 }
             });
 

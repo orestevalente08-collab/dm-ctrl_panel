@@ -573,7 +573,7 @@
                     emptyShelf.style.display = 'flex';
                     emptyShelfText.textContent = allFiles.length === 0
                         ? "PDF file not found in the folder."
-                        : "Not manual corrispondent to the research."
+                        : "No manual matches your search."
                     activeTitleEl.textContent = '-';
                     counterBadge.textContent = '0 / 0';
                     btnOpen.disabled = true;
@@ -695,7 +695,7 @@
 
                 if (filteredFiles.length === 0 || !currentFolderPath) {
                     panelBook.textContent = '-';
-                    panelList.innerHTML = `<div class="bm-panel-empty">Select a manual from the shell.</div>`;
+                    panelList.innerHTML = `<div class="bm-panel-empty">Select a manual from the shelf.</div>`;
                     return;
                 }
 
@@ -710,7 +710,7 @@
                     panelList.innerHTML = `
                     <div class='bm-empty' style="margin-left: 10px;">
                         Bookmarks not found.<br><br>
-                        Add a Bookmarker to see it.
+                        Add a bookmark to see it.
                     </div>`;
                     return;
                 }

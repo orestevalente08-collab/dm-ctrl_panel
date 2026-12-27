@@ -455,21 +455,21 @@
             const { ipcRenderer } = require('electron');
 
             const CONDITIONS = [
-                { id: 'blinded', name: 'Accecato', icon: '🕶️', color: '#8e8e93', desc: 'Non vede; fallisce prove vista; TxC con svantaggio, TxC subiti con vantaggio.' },
-                { id: 'charmed', name: 'Affascinato', icon: '💖', color: '#ff69b4', desc: 'Non può attaccare l’incantatore; l’incantatore ha vantaggio alle prove sociali.' },
-                { id: 'deafened', name: 'Assordato', icon: '🔇', color: '#a0a0b0', desc: 'Non sente; fallisce automaticamente le prove basate sull’udito.' },
-                { id: 'frightened', name: 'Spaventato', icon: '😱', color: '#ff9500', desc: 'Svantaggio a TxC e prove finché vede la fonte; non può avvicinarsi ad essa.' },
-                { id: 'grappled', name: 'Afferrato', icon: '✊', color: '#c68c53', desc: 'Velocità diventa 0 e non beneficia di bonus alla velocità.' },
-                { id: 'incapacitated', name: 'Incapacitato', icon: '💫', color: '#af52de', desc: 'Non può effettuare azioni né reazioni.' },
-                { id: 'invisible', name: 'Invisibile', icon: '👻', color: '#5ac8fa', desc: 'Impossibile da vedere; TxC con vantaggio, TxC subiti con svantaggio.' },
-                { id: 'paralyzed', name: 'Paralizzato', icon: '⚡', color: '#ffcc00', desc: 'Incapacitato, non si muove/parla; fallisce TS For/Des; critico automatico entro 1,5m.' },
-                { id: 'petrified', name: 'Pietrificato', icon: '🪨', color: '#8b8589', desc: 'Trasformato in pietra; incapacitato; resistenza a tutti i danni; immune a veleno/malattie.' },
-                { id: 'poisoned', name: 'Avvelenato', icon: '☠️', color: '#34c759', desc: 'Svantaggio ai tiri per colpire e alle prove di caratteristica.' },
-                { id: 'prone', name: 'Prono', icon: '⬇️', color: '#b58900', desc: 'Può solo strisciare; TxC con svantaggio; TxC subiti entro 1,5m con vantaggio.' },
-                { id: 'restrained', name: 'Trattenuto', icon: '⛓️', color: '#d9534f', desc: 'Velocità 0; TxC con svantaggio, TxC subiti con vantaggio; svantaggio TS Des.' },
-                { id: 'stunned', name: 'Stordito', icon: '💥', color: '#ff5e3a', desc: 'Incapacitato, non si muove; fallisce TS For/Des; TxC subiti con vantaggio.' },
-                { id: 'unconscious', name: 'Privo di sensi', icon: '💤', color: '#5856d6', desc: 'Incapacitato e prono; fallisce TS For/Des; critico automatico entro 1,5m.' },
-                { id: 'concentration', name: 'Concentrazione', icon: '🎯', color: '#dfb15b', desc: 'Mantiene un incantesimo attivo (TS Costituzione se subisce danni).' }
+                { id: 'blinded', name: 'Blinded', icon: '🕶️', color: '#8e8e93', desc: 'Cannot see; auto-fails sight checks; attack rolls have disadvantage, attacks against have advantage.' },
+                { id: 'charmed', name: 'Charmed', icon: '💖', color: '#ff69b4', desc: 'Cannot attack the charmer; the charmer has advantage on social checks against it.' },
+                { id: 'deafened', name: 'Deafened', icon: '🔇', color: '#a0a0b0', desc: 'Cannot hear; automatically fails any ability check that requires hearing.' },
+                { id: 'frightened', name: 'Frightened', icon: '😱', color: '#ff9500', desc: 'Disadvantage on checks and attacks while source is in sight; cannot willingly move closer.' },
+                { id: 'grappled', name: 'Grappled', icon: '✊', color: '#c68c53', desc: 'Speed becomes 0 and cannot benefit from any bonus to speed.' },
+                { id: 'incapacitated', name: 'Incapacitated', icon: '💫', color: '#af52de', desc: 'Cannot take actions or reactions.' },
+                { id: 'invisible', name: 'Invisible', icon: '👻', color: '#5ac8fa', desc: 'Impossible to see without special sense; attacks have advantage, attacks against have disadvantage.' },
+                { id: 'paralyzed', name: 'Paralyzed', icon: '⚡', color: '#ffcc00', desc: 'Incapacitated, cannot move or speak; auto-fails Str/Dex saves; hits within 5 ft are critical.' },
+                { id: 'petrified', name: 'Petrified', icon: '🪨', color: '#8b8589', desc: 'Transformed into stone; incapacitated; resistance to all damage; immune to poison and disease.' },
+                { id: 'poisoned', name: 'Poisoned', icon: '☠️', color: '#34c759', desc: 'Disadvantage on attack rolls and ability checks.' },
+                { id: 'prone', name: 'Prone', icon: '⬇️', color: '#b58900', desc: 'Can only crawl; attack rolls have disadvantage; melee attacks within 5 ft have advantage.' },
+                { id: 'restrained', name: 'Restrained', icon: '⛓️', color: '#d9534f', desc: 'Speed 0; attack rolls have disadvantage, attacks against have advantage; disadvantage on Dex saves.' },
+                { id: 'stunned', name: 'Stunned', icon: '💥', color: '#ff5e3a', desc: 'Incapacitated, cannot move; auto-fails Str/Dex saves; attack rolls against have advantage.' },
+                { id: 'unconscious', name: 'Unconscious', icon: '💤', color: '#5856d6', desc: 'Incapacitated and prone; auto-fails Str/Dex saves; hits within 5 ft are critical.' },
+                { id: 'concentration', name: 'Concentration', icon: '🎯', color: '#dfb15b', desc: 'Maintaining an active spell (Constitution save when taking damage).' }
             ];
 
             const inputName = document.getElementById('input-name');
@@ -635,7 +635,7 @@
 
                         <div class="combat-actions">
                             <button class="btn-cond-add" title="Add or remove conditions">Cond.</button>
-                            <button class="btn-vis" title="${c.hidden ? 'Show to players' : 'Hid players'}" data-index="${index}">
+                            <button class="btn-vis" title="${c.hidden ? 'Show to players' : 'Hide from players'}" data-index="${index}">
                                 ${c.hidden ? '🚫' : '👁️'}
                             </button>
                             <button class="btn-delete" title="Remove" data-index="${index}">✕</button>

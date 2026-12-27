@@ -1,7 +1,7 @@
 // ---------------------------------------- LIBRARIES -------------------------------------------------
 
 //  app = main window, BrowserWindow = make windows, ipcMain = manage signals, dialog = open os's windows, shell = shell of the computer
-const { app, BrowserWindow, ipcMain, dialog, shell, screen, desktopCapturer, Menu } = require('electron'); //library to use electron
+const { app, BrowserWindow, ipcMain, dialog, shell, screen, desktopCapturer, Menu, powerSaveBlocker } = require('electron'); //library to use electron
 const path = require('path');   //library to use paths
 const fs = require('fs');   //library to use file system
 const mammoth = require('mammoth'); //library to read word files
@@ -9,6 +9,7 @@ const os = require('os'); //library to manage the operative system
 
 let layout = null;  //size of windows
 let isQuitting = false;
+let powerSaveId = null;
 
 let launcherWindow; // window to choose the campaign
 let mainWindow;     // main window with all features
@@ -273,7 +274,17 @@ ipcMain.on('switch-campaign', () => {
     createLauncherWindow();
 });
 
-app.whenReady().then(createLauncherWindow); //making window when the app is ready
+app.whenReady().then(() => {
+    powerSaveId = powerSaveBlocker.start('prevent-display-sleep');
+    createLauncherWindow();
+}); //making window when the app is ready
+
+app.on('will-quit', () => {
+    if (powerSaveId !== null && powerSaveBlocker.isStarted(powerSaveId)) {
+        powerSaveBlocker.stop(powerSaveId);
+        powerSaveId = null;
+    }
+});
 
 app.on('window-all-closed', () => {
     if (fileWatcher) fileWatcher.close();
@@ -1180,8 +1191,8 @@ ipcMain.handle('get-explorer-system-paths', () => {
     const home = os.homedir();
     const quickLinks = [
         { name: 'Desktop', icon: '🖥️', path: path.join(home, 'Desktop') },
-        { name: 'Documenti', icon: '📄', path: path.join(home, 'Documents') },
-        { name: 'Immagini', icon: '🖼️', path: path.join(home, 'Pictures') },
+        { name: 'Documents', icon: '📄', path: path.join(home, 'Documents') },
+        { name: 'Pictures', icon: '🖼️', path: path.join(home, 'Pictures') },
         { name: 'Download', icon: '⬇️', path: path.join(home, 'Downloads') }
     ].filter(q => fs.existsSync(q.path));
 
@@ -1189,7 +1200,7 @@ ipcMain.handle('get-explorer-system-paths', () => {
     ['C:', 'D:', 'E:', 'F:', 'G:'].forEach(drive => {
         const drivePath = drive + '\\';
         if(fs.existsSync(drivePath)) {
-            quickLinks.push({ name: `Disco (${drive})`, icon:'💾', path: drivePath});
+            quickLinks.push({ name: `Drive (${drive})`, icon:'💾', path: drivePath});
         }
     });
 

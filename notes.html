@@ -534,7 +534,7 @@
                 temp.innerHTML = html.replace(/<br\s*\/?>/gi, '</p><p>');
 
                 const parsed = { "All": { "All": html } };
-                let curSeason = "Generale";
+                let curSeason = "General";
                 let curSession = "Intro";
 
                 Array.from(temp.children).forEach(el => {
@@ -544,7 +544,7 @@
                     if (/^(STAGIONE|SEASON)\s+\d+/i.test(txt)) {
                         curSeason = txt;
                         if (!parsed[curSeason]) parsed[curSeason] = {};
-                        curSession = "Generale";
+                        curSession = "General";
                     } else if (/^(Sessione|Session)\s+\d+/i.test(txt) || /^Interludio\b/i.test(txt)) {
                         curSession = txt;
                     }
@@ -584,7 +584,7 @@
 
                 const html = wordHtmlCache[tab.filePath] || '';
                 if (!html) {
-                    viewer.innerHTML = '<div style="text-align:center; color:#777; margin-top:40px;">File non trovato o non caricato.</div>';
+                    viewer.innerHTML = '<div style="text-align:center; color:#777; margin-top:40px;">File not found or not loaded.</div>';
                 } else {
                     const parsed = parseWordHtml(html);
 

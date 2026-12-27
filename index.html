@@ -181,6 +181,22 @@
             color: #aaa;
         }
 
+        .audio-output-select {
+            background: #14141e;
+            color: #d6bdfa;
+            border: 1px solid #3c3c54;
+            border-radius: 3px;
+            padding: 3px 6px;
+            font-family: inherit;
+            font-size: 11px;
+            max-width: 165px;
+            cursor: pointer;
+            outline: none;
+        }
+        .audio-output-select:focus {
+            border-color: #dfb15b;
+        }
+
         input[type="range"] {
             accent-color: #dfb15b;
             cursor: pointer;
@@ -367,6 +383,9 @@
                 <div class="music-title" id="music-title">Select a song...</div>
             </div>
             <div class="music-header-actions">
+                <select id="audio-output-select" class="audio-output-select" title="Audio output device (HDMI / TV / Speakers)">
+                    <option value="">Default Audio</option>
+                </select>
                 <button id="btn-toggle-playlist" style="font-size: 11px;">List</button>
                 <button id="btn-pick-folder" style="font-size: 11px;">Directory</button>
             </div>
@@ -385,7 +404,7 @@
         <div class="music-controls">
             <div class="playback-btns">
                 <button id="btn-prev" title="Previous">⏮</button>
-                <button class="btn-play-pause" id="btn-play-pause" title="PLay/Pause">▶</button>
+                <button class="btn-play-pause" id="btn-play-pause" title="Play/Pause">▶</button>
                 <button id="btn-next" title="Next">⏭</button>
 
                 <!--LOOP BUTTONS-->
@@ -412,7 +431,7 @@
             <div class="mini-default" id="mini-default">Players</div>
             <div class="mini-bg" id="mini-bg"></div>
             <div id="mini-fg-container" style="position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; pointer-events:none; overflow:hidden;"></div>
-            <button class="btn-clear-image" id="btn-clear-image" title="Hid the image">x</button>   <!--delete image button-->
+            <button class="btn-clear-image" id="btn-clear-image" title="Hide the image">x</button>   <!--delete image button-->
         </div>
         <div class="preview-hint">Double click to open the controller</div>
     </div>
@@ -606,12 +625,70 @@
         const btnPickFolder = document.getElementById('btn-pick-folder');
         const btnTogglePlaylist = document.getElementById('btn-toggle-playlist');
         const playlistWrapper = document.getElementById('playlist-wrapper');
+        const audioOutputSelect = document.getElementById('audio-output-select');
 
         let audio = new Audio();
         let songs = [];
         let currentIndex = -1;
         let isSingleLoop = false;
         let isLoopAll = false;
+
+        async function applyAudioSink(deviceId) {
+            if (typeof audio.setSinkId !== 'function') return;
+            try {
+                await audio.setSinkId(deviceId || '');
+            } catch (err) {
+                console.warn('Unable to set audio output device:', err);
+            }
+        }
+
+        async function refreshAudioOutputs() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const outputs = devices.filter(d => d.kind === 'audiooutput');
+                const savedId = localStorage.getItem('preferredAudioOutputId');
+
+                audioOutputSelect.innerHTML = '';
+                outputs.forEach((dev, idx) => {
+                    const opt = document.createElement('option');
+                    opt.value = dev.deviceId;
+                    opt.textContent = dev.label || (dev.deviceId === 'default' ? 'System Default' : `Audio Output ${idx + 1}`);
+                    audioOutputSelect.appendChild(opt);
+                });
+
+                let targetId = '';
+                if (savedId && outputs.some(d => d.deviceId === savedId)) {
+                    targetId = savedId;
+                } else {
+                    const hdmiDevice = outputs.find(d =>
+                        /hdmi|tv|display audio|nvidia high definition|amd high definition|intel.*display/i.test(d.label || '')
+                    );
+                    if (hdmiDevice) {
+                        targetId = hdmiDevice.deviceId;
+                    } else if (outputs.length > 0) {
+                        targetId = outputs[0].deviceId;
+                    }
+                }
+
+                if (targetId) {
+                    audioOutputSelect.value = targetId;
+                    await applyAudioSink(targetId);
+                }
+            } catch (err) {
+                console.warn('Unable to enumerate audio outputs:', err);
+            }
+        }
+
+        audioOutputSelect.addEventListener('change', async () => {
+            const selectedId = audioOutputSelect.value;
+            localStorage.setItem('preferredAudioOutputId', selectedId);
+            await applyAudioSink(selectedId);
+        });
+
+        if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+            navigator.mediaDevices.addEventListener('devicechange', refreshAudioOutputs);
+        }
 
         function formatTime (sec) {
             if(isNaN(sec)) return '00:00';
@@ -638,7 +715,7 @@
             playlistWrapper.innerHTML = '';
 
             if(songs.length === 0) {
-                playlistWrapper.innerHTML = `<div style="text-align: center; color: #666; font-size: 11px; padding: 8px 0;>No songs founded.</div>`;
+                playlistWrapper.innerHTML = `<div style="text-align: center; color: #666; font-size: 11px; padding: 8px 0;">No songs found.</div>`;
                 return;
             }
 
@@ -810,6 +887,7 @@
         window.addEventListener('DOMContentLoaded', () => {
             ipcRenderer.send('main-window-ready');
             ipcRenderer.send('request-saved-music');    //asking if there's a saved list
+            refreshAudioOutputs();
             updateWindowHeight();
         });
     </script>

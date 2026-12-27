@@ -427,7 +427,7 @@
                 <div class="bm-list" id="bm-list">
                     <div class="bm-empty">
                         Bookmarks not found.<br><br>
-                        Add a Bookmarker to see it.
+                        Add a bookmark to see it.
                     </div>
                 </div>
             </div>
@@ -642,7 +642,7 @@
                     bmList.innerHTML = `
                     <div class='bm-empty'>
                         Bookmarks not found.<br><br>
-                        Add a Bookmarker to see it.
+                        Add a bookmark to see it.
                     </div>`;
                     return;
                 }
@@ -657,7 +657,7 @@
                         <div class="bm-name">${bm.name}</div>
                         <div class="bm-page">Page ${bm.page}</div>
                     </div>
-                    <button class="bm-del" title="Delete bookmarker">x</button>`;
+                    <button class="bm-del" title="Delete bookmark">x</button>`;
 
                     item.addEventListener('click', e => {
                         if (e.target.classList.contains('bm-del')) return;
@@ -686,7 +686,7 @@
             //---------------------------------ADDING BOOKMARK-----------------------------------------
             btnAddBm.addEventListener('click', () => {
                 if (!pdf) return;
-                modalSub.textContent = `You're marking the ${currentPage} on ${totalPages}`;
+                modalSub.textContent = `Bookmarking page ${currentPage} of ${totalPages}`;
                 modalInput.value = '';
                 modal.classList.add('open');
                 setTimeout(() => modalInput.focus(), 60);

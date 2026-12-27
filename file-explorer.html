@@ -313,7 +313,7 @@
             <div class="sidebar">
                 <!--PREFERENCIES-->
                 <div>
-                    <div class="side-section-title">Preferencies</div>
+                    <div class="side-section-title">Favorites</div>
                     <div class="side-list" id="favorites-list"></div>
                 </div>
 
@@ -335,7 +335,7 @@
         </div>
 
         <div class="hint-footer">
-            Move pictures in the preview / Open files / Save preferencies
+            Drag pictures to preview / Open files / Save favorites
         </div>
 
         <script>
@@ -391,7 +391,7 @@
                             <span>${fav.isDirectory ? '📁' : (fav.isImage ? '🖼️' : '📄')}</span>
                             <span style="overflow:hidden; text-overflow:ellipsis;">${fav.name}</span>
                         </div>
-                        <button class="btn-remove-fav" title="Rimuovi dai preferiti">✕</button>`;
+                        <button class="btn-remove-fav" title="Remove from favorites">✕</button>`;
 
                     if(fav.isImage) {
                         row.addEventListener('dragstart', (e) => {
@@ -469,7 +469,7 @@
                         : `<div class="file-icon">${getFileIcon(item)}</div>`;
 
                     const projectBtn = item.isImage
-                        ? `<button class="btn-icon btn-project" title="Proietta subito sullo schermo dei giocatori">👁️</button>`
+                        ? `<button class="btn-icon btn-project" title="Project onto players' screen">👁️</button>`
                         : '';
 
                     row.innerHTML = `
