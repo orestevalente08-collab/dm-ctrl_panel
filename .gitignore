@@ -1,12 +1,26 @@
+# Dependencies
 node_modules/
-.DS_Store
+
+# Build outputs
 dist/
-session.json
-bookmarks.json
-initiative.json
-favorites.json
+out/
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+npm-debug.log*
+
+# Runtime / local user data (stored in app.getPath('userData') in production)
 campaigns/
 campaigns.json
-.vscode/
+bookmarks.json
+session.json
+initiative.json
+favorites.json
 notes-tabs.json
+
+# Local AI collaboration notes
 AGENTS.md

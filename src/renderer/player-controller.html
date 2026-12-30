@@ -80,21 +80,10 @@
                 color: #ffd97d;
             }
 
-            .btn-share {
-                background: linear-gradient(135deg, #1f4037 0%, #17332c 100%);
-                border-color: #2e8b57;
-                color: #a8f0c0;
-            }
-
-            .btn-share:hover {
-                background: linear-gradient(135deg, #285449 0%, #1e4239 100%);
-                color: #fff;
-            }
-
-            .btn-share.active {
-                background: #8b0000;
-                border-color: #ff4d4d;
-                color: #fff;
+            .btn-bg-dropdown.active {
+                background: #3a2b10;
+                border-color: #dfb15b;
+                color: #ffd97d;
             }
 
             .btn-blackout {
@@ -199,17 +188,6 @@
                 cursor: grabbing;
             }
 
-            .viewport-video {
-                position: absolute;
-                inset: 0;
-                width: 100%;
-                height: 100%;
-                object-fit: contain;
-                background: #000;
-                display: none;
-                z-index: 20;
-            }
-
             /*overlay blackout*/
             .viewport-blackout {
                 position: absolute;
@@ -240,79 +218,112 @@
                 pointer-events: none;
             }
 
-            /*------------------------------ MODAL SHARING WINDOW-------------------------------------*/
-            .modal-overlay {
-                position: fixed;
-                inset: 0;
-                background: rgba(0, 0, 0, 0.75);
-                display: none;
-                align-items: center;
-                justify-content: center;
-                z-index: 1000;
-            }
-
-            .modal-box {
+            /*------------------------------ BACKGROUND DROPDOWN MENU -------------------------------------*/
+            .bg-dropdown-panel {
+                position: absolute;
+                top: 52px;
+                right: 16px;
+                width: 440px;
+                max-width: calc(100vw - 32px);
+                max-height: 70vh;
                 background: #1c1c28;
                 border: 2px solid #dfb15b;
                 border-radius: 8px;
-                width: 540px;
-                max-height: 80vh;
-                display: flex;
+                box-shadow: 0 12px 36px rgba(0, 0, 0, 0.92);
+                display: none;
                 flex-direction: column;
-                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.9);
+                z-index: 1000;
                 overflow: hidden;
             }
 
-            .modal-header {
-                padding: 12px 16px;
+            .bg-dropdown-panel.open {
+                display: flex;
+            }
+
+            .bg-dropdown-header {
+                padding: 10px 12px;
                 background: #14141e;
                 border-bottom: 1px solid #333348;
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                font-weight: 700;
-                color: #dfb15b;
+                gap: 8px;
             }
 
-            .modal-body {
-                padding: 14px;
+            .bg-folder-label {
+                font-size: 11px;
+                color: #aaa;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                flex: 1;
+            }
+
+            .bg-dropdown-actions {
+                display: flex;
+                gap: 6px;
+                flex-shrink: 0;
+            }
+
+            .bg-dropdown-actions button {
+                padding: 4px 8px;
+                font-size: 11px;
+            }
+
+            .bg-dropdown-grid {
+                padding: 12px;
                 overflow-y: auto;
                 display: grid;
-                grid-template-columns: repeat(2, 1fr);
-                gap: 12px;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
             }
 
-            .window-card {
+            .bg-thumb-card {
                 background: #252538;
                 border: 1px solid #44445c;
                 border-radius: 6px;
                 overflow: hidden;
                 cursor: pointer;
-                transition: all 0.2s;
+                transition: all 0.18s;
                 display: flex;
                 flex-direction: column;
             }
 
-            .window-card:hover {
+            .bg-thumb-card:hover {
                 border-color: #dfb15b;
                 transform: translateY(-2px);
-                box-shadow: 0 4px 14px rgba(223, 177, 91, 0.3);
+                box-shadow: 0 4px 12px rgba(223, 177, 91, 0.3);
             }
 
-            .window-card image {
+            .bg-thumb-card.active {
+                border: 2px solid #ffd97d;
+                box-shadow: 0 0 12px rgba(255, 217, 125, 0.45);
+            }
+
+            .bg-thumb-card img {
                 width: 100%;
-                height: 100px;
+                height: 76px;
                 object-fit: cover;
                 background: #000;
+                display: block;
             }
 
-            .window-card span {
-                padding: 8px;
+            .bg-thumb-card span {
+                padding: 5px 6px;
                 font-size: 11px;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
                 color: #e0e0e0;
+                text-align: center;
+            }
+
+            .bg-empty-msg {
+                grid-column: 1 / -1;
+                text-align: center;
+                color: #888;
+                font-size: 12px;
+                padding: 20px 10px;
             }
 
             /*--------------------------------------FG IMAGES-----------------------------------------------------------*/
@@ -388,9 +399,8 @@
                 <span>Controller Player Screen</span>
             </div>
             <div class="toolbar-actions">
-                <button id="btn-change-bg">Change Background</button>
-                <button class="btn-share" id="btn-share">Share Window</button>
-                <button class="btn-blackout" id="btn-blackout">Hidding Player Screen</button>
+                <button class="btn-bg-dropdown" id="btn-bg-dropdown">Backgrounds ▾</button>
+                <button class="btn-blackout" id="btn-blackout">Deactivate Screen</button>
                 <button id="btn-reset-view" title="Reset Zoom and Position">Reset View</button>
                 <button id="btn-cleaner" class="btn-danger">Clean Screen</button>
             </div>
@@ -403,20 +413,21 @@
                     <div>Players' Screen connected</div>
                 </div>
                 <div class="vp-fg-container" id="vp-fg-container"></div>
-                <video class="viewport-video" id="vp-video" autoplay muted></video>
                 <div class="viewport-blackout" id="vp-blackout">Hidden Player Screen</div>
                 <div class="drop-hint">Drag and drop any image here</div>
             </div>
         </div>
 
-        <div class="modal-overlay" id="modal-share">
-            <div class="modal-box">
-                <div class="modal-header">
-                    <span>Choose the window to share.</span>
-                    <button id="btn-close-modal" style="padding: 2px 8px;">X</button>
+        <div class="bg-dropdown-panel" id="bg-dropdown-panel">
+            <div class="bg-dropdown-header">
+                <span class="bg-folder-label" id="bg-folder-label" title="Current backgrounds folder">Default Backgrounds</span>
+                <div class="bg-dropdown-actions">
+                    <button id="btn-pick-bg-folder" title="Choose backgrounds folder">📁 Folder</button>
+                    <button id="btn-change-bg" title="Pick a single image file">🖼️ File</button>
+                    <button id="btn-clear-bg" class="btn-danger" title="Remove background">✕</button>
                 </div>
-                <div class="modal-body" id="modal-window-list"></div>
             </div>
+            <div class="bg-dropdown-grid" id="bg-dropdown-grid"></div>
         </div>
 
         <script>
@@ -426,7 +437,6 @@
 
             const vpDefault = document.getElementById('vp-default');
             const vpBg = document.getElementById('vp-bg');
-            const vpVideo = document.getElementById('vp-video');
             const vpBlackout = document.getElementById('vp-blackout');
             const viewport = document.getElementById('viewport');
 
@@ -439,19 +449,19 @@
             let origNormX = 0;
             let origNormY = 0;
 
+            const btnBgDropdown = document.getElementById('btn-bg-dropdown');
+            const bgDropdownPanel = document.getElementById('bg-dropdown-panel');
+            const bgFolderLabel = document.getElementById('bg-folder-label');
+            const bgDropdownGrid = document.getElementById('bg-dropdown-grid');
+            const btnPickBgFolder = document.getElementById('btn-pick-bg-folder');
             const btnChangeBg = document.getElementById('btn-change-bg');
-            const btnShare = document.getElementById('btn-share');
+            const btnClearBg = document.getElementById('btn-clear-bg');
             const btnBlackout = document.getElementById('btn-blackout');
             const btnResetView = document.getElementById('btn-reset-view');
             const btnClear = document.getElementById('btn-cleaner');
 
-            const modalShare = document.getElementById('modal-share');
-            const modalWindowList = document.getElementById('modal-window-list');
-            const btnCloseModal = document.getElementById('btn-close-modal');
-
-            let isSharing = false;
             let isBlackout = false;
-            let activeStream = null;
+            let currentActiveBgPath = null;
 
             //zoom variables
             let scale = 1;
@@ -527,8 +537,12 @@
                         }
 
                         if (filePath) {
-                            if (filePath.startsWith('file:///')) {
-                                filePath = decodeURIComponent(filePath.replace('file:///', '')).replace(/\//g, '\\');
+                            if (filePath.startsWith('file://')) {
+                                if (process.platform === 'win32') {
+                                    filePath = decodeURIComponent(filePath.replace(/^file:\/\/\//, '')).replace(/\//g, '\\');
+                                } else {
+                                    filePath = decodeURIComponent(filePath.replace(/^file:\/\//, ''));
+                                }
                             }
                             if (/\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(filePath)) {
                                 ipcRenderer.send('set-player-foreground', filePath);
@@ -640,76 +654,71 @@
                 renderControllerFgImages();
             });
 
-            //--------------------------------------SHARING WINDOW-----------------------------------------------------
-            btnShare.addEventListener('click', async () => {
-                if (isSharing) {
-                    ipcRenderer.send('stop-window-share');
+            //--------------------------------------BACKGROUNDS DROPDOWN-----------------------------------------------------
+            function renderBackgroundsDropdown(data) {
+                if (!data) return;
+                currentActiveBgPath = data.activeBg || currentActiveBgPath;
+                bgFolderLabel.textContent = data.folderPath || 'No folder selected';
+                bgFolderLabel.title = data.folderPath || '';
+                bgDropdownGrid.innerHTML = '';
+
+                if (!data.images || data.images.length === 0) {
+                    bgDropdownGrid.innerHTML = `<div class="bg-empty-msg">No background images found in this folder.<br>Add images to <code>assets/backgrounds</code> or pick another folder.</div>`;
                     return;
                 }
 
-                const windows = await ipcRenderer.invoke('get-shareable-windows');
-                modalWindowList.innerHTML = '';
-
-                windows.forEach(win => {
-                    const card  = document.createElement('div');
-                    card.className = 'window-card';
+                data.images.forEach(img => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-thumb-card' + (currentActiveBgPath === img.path ? ' active' : '');
                     card.innerHTML = `
-                    <img src="${win.thumbnail}">
-                    <span title="${win.name}">${win.name}</span>`;
+                        <img src="file:///${img.path.replace(/\\/g, '/')}" alt="${img.name}">
+                        <span title="${img.name}">${img.name}</span>
+                    `;
                     card.addEventListener('click', () => {
-                        modalShare.style.display = 'none';
-                        ipcRenderer.send('start-window-share', win.id);
+                        currentActiveBgPath = img.path;
+                        ipcRenderer.send('set-player-background', img.path);
+                        bgDropdownGrid.querySelectorAll('.bg-thumb-card').forEach(c => c.classList.remove('active'));
+                        card.classList.add('active');
                     });
-                    modalWindowList.appendChild(card);
+                    bgDropdownGrid.appendChild(card);
                 });
+            }
 
-                modalShare.style.display = 'flex';
-            });
-
-            btnCloseModal.addEventListener('click', () => {
-                modalShare.style.display = 'none';
-            });
-
-            //streaming live
-            ipcRenderer.on('start-live-stream', async (event, sourceId) => {
-                try {
-                    isSharing = true;
-                    btnShare.textContent = 'Close Sharing';
-                    btnShare.classList.add('active');
-
-                    const stream = await navigator.mediaDevices.getUserMedia({
-                        audio: false,
-                        video: {
-                            mandatory: {
-                                chromeMediaSource: 'desktop',
-                                chromeMediaSourceId: sourceId
-                            }
-                        }
-                    });
-
-                    activeStream = stream;
-                    vpVideo.srcObject = stream;
-                    vpVideo.style.display = 'block';
-                } catch (err) {
-                    console.error('ERROR: preview not found: ', err);
+            btnBgDropdown.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const isOpen = bgDropdownPanel.classList.toggle('open');
+                btnBgDropdown.classList.toggle('active', isOpen);
+                if (isOpen) {
+                    const data = await ipcRenderer.invoke('get-backgrounds-list');
+                    renderBackgroundsDropdown(data);
                 }
             });
 
-            ipcRenderer.on('stop-live-stream', () => {
-                isSharing = false;
-                btnShare.textContent = 'Share Window';
-                btnShare.classList.remove('active');
+            btnPickBgFolder.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const data = await ipcRenderer.invoke('pick-backgrounds-folder');
+                if (data) renderBackgroundsDropdown(data);
+            });
 
-                if (activeStream) {
-                    activeStream.getTracks().forEach(t => t.stop());
-                    activeStream = null;
+            btnClearBg.addEventListener('click', (e) => {
+                e.stopPropagation();
+                currentActiveBgPath = null;
+                ipcRenderer.send('set-player-background', null);
+                bgDropdownGrid.querySelectorAll('.bg-thumb-card').forEach(c => c.classList.remove('active'));
+            });
+
+            document.addEventListener('click', (e) => {
+                if (bgDropdownPanel.classList.contains('open') &&
+                    !bgDropdownPanel.contains(e.target) &&
+                    !btnBgDropdown.contains(e.target)) {
+                    bgDropdownPanel.classList.remove('open');
+                    btnBgDropdown.classList.remove('active');
                 }
-                vpVideo.style.display = 'none';
-                vpVideo.srcObject = null;
             });
 
             //syncronizing in real time the players' screen
             ipcRenderer.on('sync-preview', (event, { bgPath, fgImages, blackout }) => {
+                currentActiveBgPath = bgPath || null;
                 fgImagesState = fgImages || [];
                 const hasFg = fgImagesState.length > 0;
                 renderControllerFgImages();

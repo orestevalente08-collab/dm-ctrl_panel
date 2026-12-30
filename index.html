@@ -551,9 +551,13 @@
             }
 
             if (filePath) {
-                // cleaning file:///
-                if (filePath.startsWith('file:///')) {
-                    filePath = decodeURIComponent(filePath.replace('file:///', '')).replace(/\//g, '\\');
+                // cleaning file:// URL cross-OS
+                if (filePath.startsWith('file://')) {
+                    if (process.platform === 'win32') {
+                        filePath = decodeURIComponent(filePath.replace(/^file:\/\/\//, '')).replace(/\//g, '\\');
+                    } else {
+                        filePath = decodeURIComponent(filePath.replace(/^file:\/\//, ''));
+                    }
                 }
                 if (/\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(filePath)) {
                     ipcRenderer.send('set-player-foreground', filePath);

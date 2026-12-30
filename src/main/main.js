@@ -1,7 +1,7 @@
 // ---------------------------------------- LIBRARIES -------------------------------------------------
 
 //  app = main window, BrowserWindow = make windows, ipcMain = manage signals, dialog = open os's windows, shell = shell of the computer
-const { app, BrowserWindow, ipcMain, dialog, shell, screen, desktopCapturer, Menu, powerSaveBlocker } = require('electron'); //library to use electron
+const { app, BrowserWindow, ipcMain, dialog, shell, screen, Menu, powerSaveBlocker } = require('electron'); //library to use electron
 const path = require('path');   //library to use paths
 const fs = require('fs');   //library to use file system
 const mammoth = require('mammoth'); //library to read word files
@@ -43,33 +43,97 @@ let currentViewTransform = { normX: 0, normY: 0, scale: 1}; //position and zoom 
 let currentInitiativeData = {list: [], round: 1, activeIndex: 0, isVisible: false }; //to keep initiative
 
 let currentMusicFolderPath = null;  //music folder's path
+let currentBackgroundsFolderPath = null; //backgrounds folder's path
 const AUDIO_EXTS = ['.mp3', '.wav', '.ogg', '.flac', '.m4a', '.aac'];   //music extensions
+const IMAGE_EXTS = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp'];  //image extensions
 
-const campaignsDir = path.join(__dirname, 'campaigns');
-const campaignsIndexPath = path.join(__dirname, 'campaigns.json');
+const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
+
+function getRendererPath(fileName) {
+    return path.join(__dirname, '..', 'renderer', fileName);
+}
+
+function getAssetsRoot() {
+    return app.isPackaged
+        ? path.join(process.resourcesPath, 'assets')
+        : path.join(PROJECT_ROOT, 'assets');
+}
+
+function getDefaultMusicDir() {
+    return path.join(getAssetsRoot(), 'music');
+}
+
+function getDefaultBackgroundsDir() {
+    return path.join(getAssetsRoot(), 'backgrounds');
+}
+
+function getUserDataRoot() {
+    return app.getPath('userData');
+}
+
+function getCampaignsDir() {
+    return path.join(getUserDataRoot(), 'campaigns');
+}
+
+function getCampaignsIndexPath() {
+    return path.join(getUserDataRoot(), 'campaigns.json');
+}
+
+function getBookmarksFilePath() {
+    return path.join(getUserDataRoot(), 'bookmarks.json');
+}
 
 //---------------------------------------LAUNCHER WINDOW---------------------------------------------------
 
 function getSessionFilePath () {
-    return path.join(campaignsDir, activeCampaignId, 'session.json');
+    return path.join(getCampaignsDir(), activeCampaignId, 'session.json');
 }
 
 function getInitiativeFilePath () {
-    return path.join(campaignsDir, activeCampaignId, 'initiative.json');
+    return path.join(getCampaignsDir(), activeCampaignId, 'initiative.json');
 }
 
 function getFavoritesFilePath () {
-    return path.join(campaignsDir, activeCampaignId, 'favorites.json');
+    return path.join(getCampaignsDir(), activeCampaignId, 'favorites.json');
 }
 
 function ensureCampaignsSetup () {
-    if(!fs.existsSync(campaignsDir)) fs.mkdirSync(campaignsDir, { recursive: true });
+    const userDataRoot = getUserDataRoot();
+    const campaignsDir = getCampaignsDir();
+    const campaignsIndexPath = getCampaignsIndexPath();
+    const bookmarksPath = getBookmarksFilePath();
+
+    if (!fs.existsSync(userDataRoot)) fs.mkdirSync(userDataRoot, { recursive: true });
+    if (!fs.existsSync(campaignsDir)) fs.mkdirSync(campaignsDir, { recursive: true });
+
+    if (!app.isPackaged) {
+        if (!fs.existsSync(getDefaultMusicDir())) fs.mkdirSync(getDefaultMusicDir(), { recursive: true });
+        if (!fs.existsSync(getDefaultBackgroundsDir())) fs.mkdirSync(getDefaultBackgroundsDir(), { recursive: true });
+    }
+
+    // Migrate bookmarks from app directory to userData if needed
+    const legacyBookmarks = path.join(PROJECT_ROOT, 'bookmarks.json');
+    if (!fs.existsSync(bookmarksPath) && fs.existsSync(legacyBookmarks)) {
+        try { fs.copyFileSync(legacyBookmarks, bookmarksPath); } catch {}
+    }
+
+    // Migrate existing campaigns from app directory to userData if needed
+    const localCampaignsIndex = path.join(PROJECT_ROOT, 'campaigns.json');
+    const localCampaignsDir = path.join(PROJECT_ROOT, 'campaigns');
+    if (!fs.existsSync(campaignsIndexPath) && fs.existsSync(localCampaignsIndex)) {
+        try {
+            fs.copyFileSync(localCampaignsIndex, campaignsIndexPath);
+            if (fs.existsSync(localCampaignsDir)) {
+                fs.cpSync(localCampaignsDir, campaignsDir, { recursive: true });
+            }
+        } catch {}
+    }
 
     //ensuring the existing files in a campaign dir
     if(!fs.existsSync(campaignsIndexPath)) {
-        const legacySession = path.join(__dirname, 'session.json');
-        const legacyInit = path.join(__dirname, 'initiative.json');
-        const legacyFavs = path.join(__dirname, 'favorites.json');
+        const legacySession = path.join(PROJECT_ROOT, 'session.json');
+        const legacyInit = path.join(PROJECT_ROOT, 'initiative.json');
+        const legacyFavs = path.join(PROJECT_ROOT, 'favorites.json');
 
         if (fs.existsSync(legacySession) || fs.existsSync(legacyInit) || fs.existsSync(legacyFavs)) {
             const defaultId = 'camp-default';
@@ -98,14 +162,14 @@ function loadCampaignsList() {
     ensureCampaignsSetup();
 
     try {
-        return JSON.parse(fs.readFileSync(campaignsIndexPath, 'utf-8'));
+        return JSON.parse(fs.readFileSync(getCampaignsIndexPath(), 'utf-8'));
     } catch {
         return [];
     }
 }
 
 function saveCampaignsList(list) {
-    fs.writeFileSync(campaignsIndexPath, JSON.stringify(list, null, 2), 'utf-8');
+    fs.writeFileSync(getCampaignsIndexPath(), JSON.stringify(list, null, 2), 'utf-8');
 }
 
 function createLauncherWindow() {
@@ -124,7 +188,7 @@ function createLauncherWindow() {
         }
     });
 
-    launcherWindow.loadFile('launcher.html');
+    launcherWindow.loadFile(getRendererPath('launcher.html'));
 
     launcherWindow.on('closed', () => {
         launcherWindow = null;
@@ -144,7 +208,8 @@ function resetWorkspaceState() {
     currentBgImage = null;
     currentFgImages = [];
     isBlackoutActive = false;
-    currentMusicFolderPath = null;
+    currentMusicFolderPath = fs.existsSync(getDefaultMusicDir()) ? getDefaultMusicDir() : null;
+    currentBackgroundsFolderPath = fs.existsSync(getDefaultBackgroundsDir()) ? getDefaultBackgroundsDir() : null;
     currentInitiativeData = { list: [], round: 1, activeIndex: 0, isVisible: false };
 }
 
@@ -161,6 +226,7 @@ function saveCurrentCampaignSession() {
         savedSession: savedSession,
         bgImage: currentBgImage,
         musicFolder: currentMusicFolderPath,
+        backgroundsFolder: currentBackgroundsFolderPath,
         filesFolder: currentFilesFolderPath
     };
 
@@ -193,7 +259,7 @@ ipcMain.handle('create-campaign', (event, data) => {
 
     const list = loadCampaignsList();
     const id = 'camp_' + Date.now();
-    const dir = path.join(campaignsDir, id);
+    const dir = path.join(getCampaignsDir(), id);
     fs.mkdirSync(dir, { recursive: true });
 
     list.unshift({
@@ -223,7 +289,7 @@ ipcMain.handle('delete-campaign', (event, id) => {
     list = list.filter(c => c.id !== id);
     saveCampaignsList(list);
 
-    const dir = path.join(campaignsDir, id);
+    const dir = path.join(getCampaignsDir(), id);
     if(fs.existsSync(dir)) {
         fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -387,7 +453,7 @@ function createPanelWindow() {
         }
     });
 
-    mainWindow.loadFile('index.html');  //loading the main html file bar
+    mainWindow.loadFile(getRendererPath('index.html'));  //loading the main html file bar
 
     mainWindow.on('close', (e) => {
         if (!isQuitting) {
@@ -422,13 +488,18 @@ function createPanelWindow() {
                         contextIsolation: false
                     }
                 });
-                notesWindow.loadFile('notes.html');
+                notesWindow.loadFile(getRendererPath('notes.html'));
                 notesWindow.on('closed', () => { notesWindow = null; });
             }
 
-            //if there was amusic folder opened
+            //if there was a music folder opened
             if(data.musicFolder && fs.existsSync(data.musicFolder)) {
                 currentMusicFolderPath = data.musicFolder;
+            }
+
+            //if there was a backgrounds folder opened
+            if(data.backgroundsFolder && fs.existsSync(data.backgroundsFolder)) {
+                currentBackgroundsFolderPath = data.backgroundsFolder;
             }
 
             //if there is a saved files folder open it
@@ -449,7 +520,7 @@ function createPanelWindow() {
                     }
                 });
 
-                fileExplorerWindow.loadFile('file-explorer.html');
+                fileExplorerWindow.loadFile(getRendererPath('file-explorer.html'));
             }
             
 
@@ -470,7 +541,7 @@ function createPanelWindow() {
                         }
                     });
 
-                    manualsWindow.loadFile('manuals.html');
+                    manualsWindow.loadFile(getRendererPath('manuals.html'));
                 }
             }
 
@@ -487,7 +558,7 @@ function createPanelWindow() {
 // ---------------------------------------- MANAGE NOTES TAB -------------------------------------------------
 
 function getNotesTabsFilePath() {
-    return path.join(campaignsDir, activeCampaignId, 'notes-tabs.json');
+    return path.join(getCampaignsDir(), activeCampaignId, 'notes-tabs.json');
 }
 
 async function loadAndSendWordFile(filePath) {
@@ -530,7 +601,7 @@ ipcMain.on('open-notes-window', () => {
             title: "GM's Notes",
             webPreferences: { nodeIntegration: true, contextIsolation: false }
         });
-        notesWindow.loadFile('notes.html');
+        notesWindow.loadFile(getRendererPath('notes.html'));
         notesWindow.on('closed', () => { notesWindow = null; });
     } else {
         if (notesWindow.isMinimized()) notesWindow.restore();
@@ -650,7 +721,7 @@ function createOrFocusManualsWindow () {
             }
         });
 
-        manualsWindow.loadFile('manuals.html');
+        manualsWindow.loadFile(getRendererPath('manuals.html'));
     } else {
         manualsWindow.focus();
         sendManualsList(currentDirectoryPath);
@@ -690,19 +761,19 @@ ipcMain.on('open-pdf-file', (event, fileName) => {
 // ---------------------------------------- MANAGING BOOKMARKS -------------------------------------------------
 
 let pdfViewerWindow = null;
-const bookMarksFilePath = path.join(__dirname, 'bookmarks.json');   //making the new file to save bookmarks
 
 function loadBookmarks () { // loading saved bookmarks
-    if(!fs.existsSync(bookMarksFilePath)) return {};
+    const bmPath = getBookmarksFilePath();
+    if(!fs.existsSync(bmPath)) return {};
     try {
-        return JSON.parse(fs.readFileSync(bookMarksFilePath, 'utf-8'));
+        return JSON.parse(fs.readFileSync(bmPath, 'utf-8'));
     } catch (err) {
         return {};
     }
 }
 
 function saveBookMarks (data) { //adding bookmarks to the saved file
-    fs.writeFileSync(bookMarksFilePath, JSON.stringify(data, null, 2), 'utf-8');
+    fs.writeFileSync(getBookmarksFilePath(), JSON.stringify(data, null, 2), 'utf-8');
 }
 
 // ---------------------------------------- IPC VIEWER -------------------------------------------------
@@ -729,7 +800,7 @@ ipcMain.on('open-pdf-viewer', (event, { filePath, page }) => {
             }
         });
 
-        pdfViewerWindow.loadFile('pdf-viewer.html');
+        pdfViewerWindow.loadFile(getRendererPath('pdf-viewer.html'));
 
     } else {
         pdfViewerWindow.focus();
@@ -836,7 +907,7 @@ function createOrFocusPlayerWindow() {
             }
         });
 
-        playerWindow.loadFile('player-screen.html');
+        playerWindow.loadFile(getRendererPath('player-screen.html'));
 
         playerWindow.on('closed', () => {
             playerWindow = null;
@@ -932,15 +1003,22 @@ ipcMain.on('clear-player-foreground', () => {
     sendPlayerState();
 });
 
+//setting a specific background image for second screen
+ipcMain.on('set-player-background', (event, filePath) => {
+    currentBgImage = filePath || null;
+    sendPlayerState();
+});
+
 //choosing a new background for second screen
 ipcMain.on('pick-player-background', async () => {
-    const result = await dialog.showOpenDialog(mainWindow, {
+    const result = await dialog.showOpenDialog(playerControllerWindow || mainWindow, {
         title: "Choose the new background.",
+        defaultPath: currentBackgroundsFolderPath || undefined,
         filters: [{ name: "Pictures", extensions: ['jpg', 'jpeg', 'png', 'webp', 'bmp']}],
         properties: ['openFile']
     });
 
-    if(!result.canceled || result.filePaths.length > 0) {
+    if(!result.canceled && result.filePaths.length > 0) {
         currentBgImage = result.filePaths[0];
         sendPlayerState();
     }
@@ -988,7 +1066,7 @@ function openInitiativeWindow() {
             }
         });
 
-        initiativeWindow.loadFile('initiative.html');
+        initiativeWindow.loadFile(getRendererPath('initiative.html'));
 
         initiativeWindow.on('closed', () => {
             initiativeWindow = null;
@@ -1035,7 +1113,7 @@ function openPlayerController () {
             }
         });
 
-        playerControllerWindow.loadFile('player-controller.html');
+        playerControllerWindow.loadFile(getRendererPath('player-controller.html'));
 
         playerControllerWindow.on('closed', () => {
             playerControllerWindow = null;
@@ -1056,44 +1134,42 @@ ipcMain.on('open-player-controller', () => {
     
 });
 
-ipcMain.handle('get-shareable-windows', async () => {
-    const { desktopCapturer } = require('electron');
-    const sources = await desktopCapturer.getSources({
-        types: ['window', 'screen'],
-        thumbnailSize: {
-            width: 300,
-            height: 180
-        }
+function getBackgroundImagesFromFolder(folderPath) {
+    if (!folderPath || !fs.existsSync(folderPath)) return [];
+    try {
+        return fs.readdirSync(folderPath)
+            .filter(f => IMAGE_EXTS.includes(path.extname(f).toLowerCase()))
+            .map(f => ({
+                name: path.basename(f, path.extname(f)),
+                path: path.join(folderPath, f)
+            }));
+    } catch {
+        return [];
+    }
+}
+
+ipcMain.handle('get-backgrounds-list', () => {
+    return {
+        folderPath: currentBackgroundsFolderPath,
+        images: getBackgroundImagesFromFolder(currentBackgroundsFolderPath),
+        activeBg: currentBgImage
+    };
+});
+
+ipcMain.handle('pick-backgrounds-folder', async () => {
+    const result = await dialog.showOpenDialog(playerControllerWindow || mainWindow, {
+        title: "Select the backgrounds folder",
+        defaultPath: currentBackgroundsFolderPath || undefined,
+        properties: ['openDirectory']
     });
 
-    return sources
-        .filter(s => !s.name.includes("Players' Screen") && !s.name.includes("Players' Screen - DM Vision"))
-        .map(s => ({
-            id: s.id,
-            name: s.name,
-            thumbnail: s.thumbnail.toDataURL()
-        }));
-});
-
-ipcMain.on('start-window-share', (event, sourceId) => {
-    if (!playerWindow || playerWindow.isDestroyed()) {
-        createOrFocusPlayerWindow();
-    }
-    if (playerWindow && !playerWindow.isDestroyed()) {
-        playerWindow.webContents.send('start-live-stream', sourceId);
-    }
-    if(playerControllerWindow && !playerControllerWindow.isDestroyed()) {
-        playerControllerWindow.webContents.send('start-live-stream', sourceId);
-    }
-});
-
-ipcMain.on('stop-window-share', () => {
-    if(playerWindow && !playerWindow.isDestroyed()) {
-        playerWindow.webContents.send('stop-live-stream');
-    }
-    if(playerControllerWindow && !playerControllerWindow.isDestroyed()) {
-        playerControllerWindow.webContents.send('stop-live-stream');
-    }
+    if (result.canceled || result.filePaths.length === 0) return null;
+    currentBackgroundsFolderPath = result.filePaths[0];
+    return {
+        folderPath: currentBackgroundsFolderPath,
+        images: getBackgroundImagesFromFolder(currentBackgroundsFolderPath),
+        activeBg: currentBgImage
+    };
 });
 
 //-------------------------------MANAGING MUSIC---------------------------------------------
@@ -1155,7 +1231,7 @@ function openOrFocusFileExplorer() {
             }
         });
 
-        fileExplorerWindow.loadFile('file-explorer.html');
+        fileExplorerWindow.loadFile(getRendererPath('file-explorer.html'));
 
         fileExplorerWindow.on('closed', () => {
             fileExplorerWindow = null;
@@ -1196,13 +1272,23 @@ ipcMain.handle('get-explorer-system-paths', () => {
         { name: 'Download', icon: '⬇️', path: path.join(home, 'Downloads') }
     ].filter(q => fs.existsSync(q.path));
 
-    //finding unit disks
-    ['C:', 'D:', 'E:', 'F:', 'G:'].forEach(drive => {
-        const drivePath = drive + '\\';
-        if(fs.existsSync(drivePath)) {
-            quickLinks.push({ name: `Drive (${drive})`, icon:'💾', path: drivePath});
+    //finding unit disks / root mounts cross-OS
+    if (process.platform === 'win32') {
+        ['C:', 'D:', 'E:', 'F:', 'G:'].forEach(drive => {
+            const drivePath = drive + '\\';
+            if (fs.existsSync(drivePath)) {
+                quickLinks.push({ name: `Drive (${drive})`, icon: '💾', path: drivePath });
+            }
+        });
+    } else {
+        quickLinks.push({ name: 'Root (/)', icon: '💾', path: '/' });
+        if (process.platform === 'darwin' && fs.existsSync('/Volumes')) {
+            quickLinks.push({ name: 'Volumes', icon: '💾', path: '/Volumes' });
+        } else if (process.platform === 'linux') {
+            if (fs.existsSync('/mnt')) quickLinks.push({ name: 'Mounts (/mnt)', icon: '💾', path: '/mnt' });
+            if (fs.existsSync('/media')) quickLinks.push({ name: 'Media (/media)', icon: '💾', path: '/media' });
         }
-    });
+    }
 
     return {
         defaultPath: fs.existsSync(currentFilesFolderPath) ? currentFilesFolderPath : home,
@@ -1277,7 +1363,7 @@ ipcMain.on('open-explorer-file', (event, filePath) => {
                     contextIsolation: false
                 }
             });
-            pdfViewerWindow.loadFile('pdf-viewer.html');
+            pdfViewerWindow.loadFile(getRendererPath('pdf-viewer.html'));
         } else {
             pdfViewerWindow.focus();
             pdfViewerWindow.webContents.send('load-pdf', { filePath, page: targetPage });

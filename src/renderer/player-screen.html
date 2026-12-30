@@ -81,20 +81,6 @@
                 display: block;
             }
 
-            /*streamed screen*/
-            #shared-video {
-                position: absolute;
-                inset: 0;
-                width: 100vw;
-                height: 100vh;
-                object-fit: contain;
-                z-index: 50;
-                background: transparent;
-                display: none;
-                transform-origin: center center;
-                pointer-events: none;
-            }
-
             /*blackout screen*/
             #blackout-layer {
                 position: absolute;
@@ -226,8 +212,6 @@
 
         <div class="fg-layer-container" id="fg-container"></div>
 
-        <video id="shared-video" autoplay playsinLine></video>
-
         <div class="initiative-bar" id="initiative-bar">
             <div class="initiative-round" id="initiative-round" style="color: #fff;">Round 1</div>
             <div id="init-cards-container" style="display: flex; gap: 8px;"></div>
@@ -243,14 +227,11 @@
             const bgLayer = document.getElementById('bg-layer');
             const bgDefault = document.getElementById('bg-default');
             const fgContainer = document.getElementById('fg-container');
-            const sharedVideo = document.getElementById('shared-video');
             const blackoutLayer = document.getElementById('blackout-layer');
             const initiativeBar = document.getElementById('initiative-bar');
             const initRound = document.getElementById('initiative-round');
             const initCardsContainer = document.getElementById('init-cards-container');
             const hintBar = document.getElementById('hint-bar');
-
-            let currentStream = null;
 
             function syncForegroundImages(fgImages = []) {
                 const activeIds = new Set(fgImages.map(i => i.id));
@@ -286,40 +267,6 @@
             window.addEventListener('DOMContentLoaded', () => {
                 ipcRenderer.send('player-window-ready')
             });
-
-            //streaming window
-            ipcRenderer.on('start-live-stream', async (event, sourceId) => {
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia({
-                        audio: false,
-                        video: {
-                            mandatory: {
-                                chromeMediaSource: 'desktop',
-                                chromeMediaSourceId: sourceId,
-                                minWidth: 1280,
-                                maxWidth: 1920,
-                                minHeight: 720,
-                                maxHeight: 1000
-                            }
-                        }
-                    });
-
-                    currentStream = stream;
-                    sharedVideo.srcObject = stream;
-                    sharedVideo.style.display = 'block';
-                } catch (err) {
-                    console.error("ERROR: not streaming: ", err);
-                }
-            });
-
-            ipcRenderer.on('stop-live-stream', () => {
-                if (currentStream) {
-                    currentStream.getTracks().forEach(t => t.stop());
-                    currentStream = null;
-                }
-                sharedVideo.style.display = 'none';
-                sharedVideo.srcObject = null;
-            })
 
             //updating the state
             ipcRenderer.on('update-player-view', (event, { bgPath, fgImages, blackout, initiativeData }) => {
@@ -376,7 +323,6 @@
 
                 const transformStr = `translate(${pxX}px, ${pxY}px) scale(${scale})`;
                 fgImage.style.transform = transformStr;
-                sharedVideo.style.transform = transformStr;
             });
 
             window.addEventListener('dblclick', () => {
